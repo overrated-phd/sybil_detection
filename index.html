@@ -310,6 +310,98 @@ code {
   font-weight: 500;
 }
 
+/* -------------------- Equation ↔ animation map -------------------- */
+.equation-map {
+  margin: 22px 0 24px;
+  padding: 20px 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-sm);
+}
+.equation-map h4 {
+  font-family: 'Inter', sans-serif;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--muted);
+  margin: 0 0 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.equation-map h4::before {
+  content: "⇋";
+  color: var(--gold);
+  font-size: 15px;
+}
+.eq-display {
+  text-align: center;
+  padding: 16px 12px;
+  background: var(--bg-soft);
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 17px;
+  overflow-x: auto;
+}
+.eq-term {
+  display: inline-block;
+  padding: 3px 8px;
+  border-radius: 5px;
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+}
+.eq-term.tw { background: #fbebc0; border-bottom-color: var(--gold);     color: #6b4d10; }
+.eq-term.tr { background: #f6d5d3; border-bottom-color: var(--sybil);    color: #6b2727; }
+.eq-term.tp { background: #d9e4f0; border-bottom-color: var(--primary);  color: #17324e; }
+.eq-term.tg { background: #d5ecdd; border-bottom-color: var(--benign);   color: #234d33; }
+.eq-term.tv { background: #e8dcee; border-bottom-color: var(--plum);     color: #45304f; }
+.eq-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 720px) { .eq-legend { grid-template-columns: 1fr; } }
+.eq-legend-item {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  background: var(--bg-soft);
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.eq-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-top: 1px;
+}
+.eq-badge.tw { background: var(--gold);    color: white; }
+.eq-badge.tr { background: var(--sybil);   color: white; }
+.eq-badge.tp { background: var(--primary); color: white; }
+.eq-badge.tg { background: var(--benign);  color: white; }
+.eq-badge.tv { background: var(--plum);    color: white; }
+.eq-what {
+  font-family: 'Inter', sans-serif;
+  color: var(--ink);
+}
+.eq-what strong { color: var(--ink); font-weight: 600; }
+.eq-what .see {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
 /* -------------------- Calculation panels -------------------- */
 .calc-panel {
   padding: 16px 18px;
@@ -368,6 +460,22 @@ code {
   font-size: 11.5px;
 }
 .calc-content .arrow { color: var(--muted); }
+.calc-content .firing {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: white;
+  margin-right: 4px;
+}
+.calc-content .firing.tw { background: var(--gold); }
+.calc-content .firing.tr { background: var(--sybil); }
+.calc-content .firing.tp { background: var(--primary); }
+.calc-content .firing.tg { background: var(--benign); }
+.calc-content .firing.tv { background: var(--plum); }
 
 /* -------------------- Buttons -------------------- */
 .controls { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -784,6 +892,32 @@ footer a:hover { text-decoration: underline; }
         <span class="tag sybil">known Sybil</span> seed. It wanders — but every so often
         it <em>restarts</em> at a seed. Nodes it visits most often are also probably Sybil.</p>
 
+      <div class="equation-map">
+        <h4>The equation ↔ what you'll see</h4>
+        <div class="eq-display">
+          $\mathbf{p}^{(t)} = $
+          <span class="eq-term tw">$\alpha\, A D^{-1}\, \mathbf{p}^{(t-1)}$</span>
+          $\;+\;$
+          <span class="eq-term tr">$(1-\alpha)\, \mathbf{p}^{(0)}$</span>
+        </div>
+        <div class="eq-legend">
+          <div class="eq-legend-item">
+            <span class="eq-badge tw">wander</span>
+            <div class="eq-what">
+              <strong>Math:</strong> multiply score by the transition matrix — score flows along one edge.
+              <span class="see">▸ In the animation: a <b style="color:var(--gold);">gold arrow</b> from the walker to a neighbour.</span>
+            </div>
+          </div>
+          <div class="eq-legend-item">
+            <span class="eq-badge tr">restart</span>
+            <div class="eq-what">
+              <strong>Math:</strong> reset to the seed vector $\mathbf{p}^{(0)}$ — a fresh injection of "badness".
+              <span class="see">▸ In the animation: a <b style="color:var(--sybil);">red dashed curve</b> back to a Sybil seed.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="demo">
         <div class="demo-header">
           <div class="demo-title">CIA · random walk with restart from Sybils</div>
@@ -811,8 +945,8 @@ footer a:hover { text-decoration: underline; }
       </div>
 
       $$
-        \mathbf{p}^{(t)} = \underbrace{\alpha\, A D^{-1}\,\mathbf{p}^{(t-1)}}_{\text{random-walk step}}
-        + \underbrace{(1-\alpha)\,\mathbf{p}^{(0)}}_{\text{restart to seeds}}
+        \mathbf{p}^{(t)} = \underbrace{\alpha\, A D^{-1}\,\mathbf{p}^{(t-1)}}_{\text{wander}}
+        + \underbrace{(1-\alpha)\,\mathbf{p}^{(0)}}_{\text{restart}}
       $$
 
       <div class="callout"><strong>What could go wrong?</strong> With $\alpha$ too high the walker
@@ -827,6 +961,32 @@ footer a:hover { text-decoration: underline; }
         <span class="tag benign">known benign</span> seeds. Stop them early — after
         only $\Gamma \approx \log N$ steps. Too few steps to sneak across the sparse cut,
         so Sybils end up with low trust.</p>
+
+      <div class="equation-map">
+        <h4>The equation ↔ what you'll see</h4>
+        <div class="eq-display">
+          $\mathbf{p}^{(\Gamma)} = $
+          <span class="eq-term tg">$\bigl(A D^{-1}\bigr)^{\Gamma}\, \mathbf{p}^{(0)}$</span>
+          $\;\;\;$then$\;\;\;$
+          <span class="eq-term tw">$p_i \;\leftarrow\; p_i^{(\Gamma)} / d_i$</span>
+        </div>
+        <div class="eq-legend">
+          <div class="eq-legend-item">
+            <span class="eq-badge tg">propagate</span>
+            <div class="eq-what">
+              <strong>Math:</strong> apply the transition matrix $\Gamma$ times to the benign-seed vector.
+              <span class="see">▸ In the animation: each <b style="color:var(--benign);">green ring</b> that expands outward = one power of $AD^{-1}$.</span>
+            </div>
+          </div>
+          <div class="eq-legend-item">
+            <span class="eq-badge tw">degree-fix</span>
+            <div class="eq-what">
+              <strong>Math:</strong> divide by $d_i$ to strip the natural degree bias of random walks.
+              <span class="see">▸ In the animation: high-degree nodes wouldn't win without this — the fix "levels the playing field".</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div class="demo">
         <div class="demo-header">
@@ -872,6 +1032,38 @@ footer a:hover { text-decoration: underline; }
         (attached to Sybil seeds). From each unknown user, run a random walk and see
         which label it hits first. That probability is the badness score.</p>
 
+      <div class="equation-map">
+        <h4>The equation ↔ what you'll see</h4>
+        <div class="eq-display">
+          $p_i \;=\; \Pr\bigl($
+          <span class="eq-term tr">walk from $i$ hits $\ell_s$</span>
+          $\;$before$\;$
+          <span class="eq-term tg">it hits $\ell_b$</span>
+          $\bigr)$
+        </div>
+        <div class="eq-legend">
+          <div class="eq-legend-item">
+            <span class="eq-badge tr">bad event</span>
+            <div class="eq-what">
+              <strong>Math:</strong> the walker is absorbed at the Sybil label — contributes to badness.
+              <span class="see">▸ In the animation: the walker's trail ends at the <b style="color:var(--sybil);">red $\ell_s$ box</b>. Sybil counter increments.</span>
+            </div>
+          </div>
+          <div class="eq-legend-item">
+            <span class="eq-badge tg">good event</span>
+            <div class="eq-what">
+              <strong>Math:</strong> the walker is absorbed at the benign label — does <em>not</em> contribute to badness.
+              <span class="see">▸ In the animation: trail ends at the <b style="color:var(--benign);">green $\ell_b$ box</b>. Benign counter increments.</span>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top: 12px; padding: 10px 14px; background: var(--bg-soft); border-radius: 7px; font-size: 13px; color: var(--ink-soft);">
+          <strong style="color: var(--ink);">In closed form:</strong>
+          $\;\mathbf{p} = \bigl(I - \widehat{D}^{-1} A\bigr)^{-1} \mathbf{q}_s$.
+          The animation approximates this by <em>Monte Carlo</em> — many walks, count outcomes, divide.
+        </div>
+      </div>
+
       <div class="demo">
         <div class="demo-header">
           <div class="demo-title">SybilWalk · absorbing walk on augmented graph</div>
@@ -913,6 +1105,47 @@ footer a:hover { text-decoration: underline; }
         every edge — <em>"based on what I know, here's what I think you should
         believe."</em> Iterate until the beliefs stabilise.</p>
 
+      <div class="equation-map">
+        <h4>The equation ↔ what you'll see</h4>
+        <div class="eq-display" style="font-size: 15px;">
+          $\mu_{ij}(s_j) \;\propto\; \sum_{s_i=\pm 1}$
+          <span class="eq-term tg">$\phi_i(s_i)$</span>
+          <span class="eq-term tp">$\psi_{ij}(s_i,s_j)$</span>
+          $\displaystyle\!\prod_{k\in\partial i\setminus j}\!$
+          <span class="eq-term tv">$\mu_{ki}(s_i)$</span>
+        </div>
+        <div class="eq-legend">
+          <div class="eq-legend-item">
+            <span class="eq-badge tg">prior</span>
+            <div class="eq-what">
+              <strong>$\phi_i$:</strong> node $i$'s own belief from a known label (if any).
+              <span class="see">▸ In the animation: seed nodes glow <b style="color:var(--benign);">solid green (B)</b> or <b style="color:var(--sybil);">solid red (S)</b>. Non-seeds have $\phi_i \approx$ neutral.</span>
+            </div>
+          </div>
+          <div class="eq-legend-item">
+            <span class="eq-badge tp">compatibility</span>
+            <div class="eq-what">
+              <strong>$\psi_{ij}$:</strong> homophily — friends should share labels.
+              <span class="see">▸ In the animation: what makes the belief on one side of an edge "pull" the belief on the other side.</span>
+            </div>
+          </div>
+          <div class="eq-legend-item">
+            <span class="eq-badge tv">incoming</span>
+            <div class="eq-what">
+              <strong>$\prod \mu_{ki}$:</strong> product of messages from <em>all other</em> neighbours ($k\ne j$).
+              <span class="see">▸ In the animation: the <b style="color:var(--primary);">blue arrows</b> pointing into node $i$ from its neighbours.</span>
+            </div>
+          </div>
+          <div class="eq-legend-item">
+            <span class="eq-badge tw">outgoing</span>
+            <div class="eq-what">
+              <strong>$\mu_{ij}$:</strong> the new message $i$ sends to $j$ — one directed edge.
+              <span class="see">▸ In the animation: every arrow you see is one $\mu_{ij}$. Node colour = final belief.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="demo">
         <div class="demo-header">
           <div class="demo-title">SybilBelief · message passing (loopy BP)</div>
@@ -953,6 +1186,32 @@ footer a:hover { text-decoration: underline; }
       <p><strong>Intuition:</strong> loopy BP without the pain. Skip the
         "exclude-recipient" bookkeeping. Every node just averages a residual score from
         <em>all</em> its neighbours. Simple, scalable, provably convergent.</p>
+
+      <div class="equation-map">
+        <h4>The equation ↔ what you'll see</h4>
+        <div class="eq-display">
+          $\check p_i^{(t)} \;=\;$
+          <span class="eq-term tp">$2\!\!\sum_{k\in\partial i}\!\check w_{ik}\, \check p_k^{(t-1)}$</span>
+          $\;+\;$
+          <span class="eq-term tw">$\check q_i$</span>
+        </div>
+        <div class="eq-legend">
+          <div class="eq-legend-item">
+            <span class="eq-badge tp">propagation</span>
+            <div class="eq-what">
+              <strong>Math:</strong> weighted sum of every neighbour's current residual — collective influence.
+              <span class="see">▸ In the animation: the <b style="color:var(--primary);">blue arrows</b> pointing at the focus node — one per neighbour.</span>
+            </div>
+          </div>
+          <div class="eq-legend-item">
+            <span class="eq-badge tw">prior</span>
+            <div class="eq-what">
+              <strong>Math:</strong> $\check q_i$ = the node's own known label if any (else $0$) — persistent evidence.
+              <span class="see">▸ In the animation: seed nodes carry a constant $\check q$; unlabelled ones start at $0$.</span>
+            </div>
+          </div>
+        </div>
+      </div>
 
       <div class="demo">
         <div class="demo-header">
@@ -1579,9 +1838,7 @@ function clearSvg(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild);
   function stepOnce() {
     const r = Math.random();
     const prev = current;
-    let calcHTML = `<span class="k">Step ${step} → ${step+1}</span>\n` +
-      `<span class="rule">flip a coin, α = ${alpha}</span>` +
-      `Draw <span class="v">r</span> = <span class="n">${r.toFixed(3)}</span>\n`;
+    let calcHTML = `<span class="k">Step ${step} → ${step+1}</span>\n`;
 
     if (r < alpha) {
       // wander
@@ -1592,11 +1849,15 @@ function clearSvg(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild);
       lastEdge = [current, next, 'wander'];
       current = next;
       lastAction = 'wander';
-      calcHTML += `<span class="n">${r.toFixed(3)}</span> < <span class="n">${alpha}</span> ` +
-        `<span class="op">→</span> <span class="wander">WANDER</span>\n\n` +
+      calcHTML +=
+        `<span class="firing tw">wander term</span> firing:  α · A D⁻¹ · p⁽ᵗ⁻¹⁾\n` +
+        `<span class="rule">the "propagate along an edge" branch of the update</span>` +
+        `Draw <span class="v">r</span> = <span class="n">${r.toFixed(3)}</span>\n` +
+        `<span class="n">${r.toFixed(3)}</span> < α = <span class="n">${alpha}</span> ` +
+        `<span class="op">✓</span> take the wander term\n\n` +
         `At <span class="v">${prev}</span> (deg ${d}), nbrs = {${nbrs.join(', ')}}\n` +
-        `Each nbr with prob 1/${d} = <span class="n">${(1/d).toFixed(3)}</span>\n` +
-        `<span class="op">→</span> Chose <span class="v">${next}</span>`;
+        `Pick uniformly: prob 1/${d} = <span class="n">${(1/d).toFixed(3)}</span> each\n` +
+        `<span class="op">→</span> Rolled → chose <span class="v">${next}</span>`;
     } else {
       // restart
       const sIdx = Math.floor(Math.random() * seeds.length);
@@ -1604,10 +1865,14 @@ function clearSvg(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild);
       lastEdge = [current, seed, 'restart'];
       current = seed;
       lastAction = 'RESTART';
-      calcHTML += `<span class="n">${r.toFixed(3)}</span> ≥ <span class="n">${alpha}</span> ` +
-        `<span class="op">→</span> <span class="restart">RESTART</span>\n\n` +
-        `Teleport uniformly to a Sybil seed:\n` +
-        `  seeds = {${seeds.join(', ')}}, each with prob 1/${seeds.length}\n` +
+      calcHTML +=
+        `<span class="firing tr">restart term</span> firing:  (1−α) · p⁽⁰⁾\n` +
+        `<span class="rule">the "reset to seeds" branch of the update</span>` +
+        `Draw <span class="v">r</span> = <span class="n">${r.toFixed(3)}</span>\n` +
+        `<span class="n">${r.toFixed(3)}</span> ≥ α = <span class="n">${alpha}</span> ` +
+        `<span class="op">✓</span> take the restart term\n\n` +
+        `p⁽⁰⁾ = indicator of Sybil seeds {${seeds.join(', ')}}\n` +
+        `Restart uniformly: prob 1/${seeds.length} per seed\n` +
         `<span class="op">→</span> Restart at <span class="v">${seed}</span>`;
     }
     visits[current]++;
@@ -1713,18 +1978,21 @@ function clearSvg(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild);
     const calcHTML =
       `<span class="k">Iteration ${t-1} → ${t}</span>` +
       (t >= gamma ? ` <span class="hi">stop (Γ reached)</span>` : '') + `\n` +
-      `<span class="rule">rule: p'ᵢ = Σⱼ (Aᵢⱼ / dⱼ) · pⱼ</span>` +
+      `<span class="firing tg">propagate term</span> firing:  p⁽ᵗ⁾ = A D⁻¹ · p⁽ᵗ⁻¹⁾\n` +
+      `<span class="rule">one application of the transition matrix — one "ring" spreads outward</span>` +
       `Focus on node <span class="v hi">${focusNode}</span> ` +
       `(bridges the cut). Its neighbours:\n` +
       `  {${nbrs.join(', ')}}\n\n` +
-      `p'[<span class="v">${focusNode}</span>] = Σ (p[j] / d(j)) over nbrs j\n` +
+      `p'[<span class="v">${focusNode}</span>] = Σⱼ (p[j] / d(j)) over nbrs j\n` +
       termLines + `\n` +
       `<span class="op">─────────────────</span>\n` +
       `  = ${sumStr}\n` +
       `  = <span class="hi">${pNew[fi].toFixed(3)}</span>\n\n` +
       `<span class="op">→</span> p[<span class="v">${focusNode}</span>]: ` +
       `<span class="n">${pOld[fi].toFixed(3)}</span> → ` +
-      `<span class="n">${pNew[fi].toFixed(3)}</span>`;
+      `<span class="n">${pNew[fi].toFixed(3)}</span>` +
+      (t >= gamma ? `\n\n<span class="firing tw">degree-fix</span> ` +
+        `final: divide each pᵢ by dᵢ to remove degree bias.` : '');
     document.getElementById('srCalc').innerHTML = calcHTML;
 
     draw(); updateStats();
@@ -1891,7 +2159,9 @@ function clearSvg(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild);
       `= <span class="hi">${badness}</span>`;
 
     const finishedMsg = finished
-      ? `<span class="hi">Absorbed at ${walkerPos === 'ls' ? 'ℓ_s (Sybil)' : 'ℓ_b (benign)'}!</span>\n\n`
+      ? (walkerPos === 'ls'
+          ? `<span class="firing tr">bad event</span> walker absorbed at ℓ_s → badness+\n\n`
+          : `<span class="firing tg">good event</span> walker absorbed at ℓ_b → not badness\n\n`)
       : '';
 
     document.getElementById('swCalc').innerHTML =
@@ -2081,6 +2351,7 @@ function clearSvg(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild);
     const newVal = newB[bpFocus];
     const calcHTML =
       `<span class="k">Iteration ${iter-1} → ${iter}</span>\n` +
+      `<span class="firing tv">incoming</span> firing: aggregate ∏ μ from all neighbours\n` +
       `<span class="rule">approximation: belief ≈ 0.6 · avg(incoming messages)</span>` +
       `Focus node <span class="v hi">${bpFocus}</span> ` +
       `(bridges the two communities)\n` +
@@ -2267,16 +2538,20 @@ function clearSvg(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild);
     const qFocus = q[fi];
     const calcHTML =
       `<span class="k">Iteration ${iter-1} → ${iter}</span>\n` +
-      `<span class="rule">rule: p̌ᵢ ← 2 Σ w · p̌ⱼ + q̌ᵢ</span>` +
+      `<span class="firing tp">propagation</span> + <span class="firing tw">prior</span> firing (both, every step)\n` +
+      `<span class="rule">rule: p̌ᵢ ← 2 · [Σ w·p̌ⱼ]  +  q̌ᵢ</span>` +
       `Focus node <span class="v hi">${scarFocus}</span>, ` +
       `neighbours {${nbrs.join(', ')}}\n\n` +
-      `Neighbour contributions (each weighted by w = <span class="n">${w.toFixed(4)}</span>):\n` +
+      `<span class="firing tp">propagation</span> — sum over neighbours (w = <span class="n">${w.toFixed(4)}</span>):\n` +
       contribLines + `\n` +
       `<span class="op">─────────────────</span>\n` +
-      `Σ w · p̌ⱼ = <span class="n">${(w * sumOfP).toFixed(4)}</span>\n\n` +
-      `p̌'[<span class="v">${scarFocus}</span>] = 2·(<span class="n">${(w*sumOfP).toFixed(4)}</span>) + q̌[<span class="v">${scarFocus}</span>]\n` +
-      `             = <span class="n">${propTerm.toFixed(4)}</span> + <span class="n">${qFocus.toFixed(2)}</span>\n` +
-      `             = <span class="hi">${pNew[fi].toFixed(4)}</span>\n\n` +
+      `Σ w · p̌ⱼ = <span class="n">${(w * sumOfP).toFixed(4)}</span>\n` +
+      `2 · Σ w · p̌ⱼ = <span class="n">${propTerm.toFixed(4)}</span>\n\n` +
+      `<span class="firing tw">prior</span> — this node's own residual:\n` +
+      `q̌[<span class="v">${scarFocus}</span>] = <span class="n">${qFocus.toFixed(2)}</span>\n\n` +
+      `<span class="op">total:</span>\n` +
+      `p̌'[<span class="v">${scarFocus}</span>] = <span class="n">${propTerm.toFixed(4)}</span> + <span class="n">${qFocus.toFixed(2)}</span> ` +
+      `= <span class="hi">${pNew[fi].toFixed(4)}</span>\n\n` +
       `<span class="op">→</span> p̌[<span class="v">${scarFocus}</span>]: ` +
       `<span class="n">${pOld[fi].toFixed(3)}</span> → ` +
       `<span class="n">${pNew[fi].toFixed(3)}</span>`;
