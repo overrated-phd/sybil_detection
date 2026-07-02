@@ -61,9 +61,9 @@ body {
 
 /* -------------------- Layout -------------------- */
 .container {
-  max-width: 960px;
+  max-width: 1140px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 32px;
 }
 
 /* -------------------- Header -------------------- */
@@ -127,8 +127,8 @@ nav.toc ol {
   flex-wrap: wrap;
   gap: 8px 20px;
   margin: 0;
-  padding: 0 24px;
-  max-width: 960px;
+  padding: 0 32px;
+  max-width: 1140px;
   margin: 0 auto;
   list-style: none;
   font-family: 'JetBrains Mono', monospace;
@@ -247,17 +247,17 @@ code {
 }
 .demo-body {
   display: grid;
-  grid-template-columns: 1fr 300px;
-  gap: 20px;
+  grid-template-columns: minmax(360px, 1.15fr) minmax(340px, 1fr);
+  gap: 24px;
   align-items: start;
 }
-@media (max-width: 720px) {
+@media (max-width: 860px) {
   .demo-body { grid-template-columns: 1fr; }
 }
 .demo-svg {
   background: var(--bg-soft);
   border-radius: var(--radius);
-  padding: 8px;
+  padding: 10px;
   overflow: hidden;
 }
 .demo-svg svg { display: block; width: 100%; height: auto; }
@@ -281,14 +281,46 @@ code {
 .stat span:first-child { color: var(--ink-soft); }
 .stat span:last-child { color: var(--primary); font-weight: 500; }
 
+/* Compact horizontal stats strip below demo body */
+.demo-strip {
+  margin-top: 14px;
+  padding: 10px 16px;
+  background: var(--bg-soft);
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  align-items: center;
+}
+.stat-inline {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+}
+.stat-inline .label {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+.stat-inline .value {
+  color: var(--primary);
+  font-weight: 500;
+}
+
 /* -------------------- Calculation panels -------------------- */
 .calc-panel {
-  margin-top: 14px;
-  padding: 14px 18px;
+  padding: 16px 18px;
   background: #fbf7ed;
   border: 1px solid var(--line);
   border-left: 3px solid var(--gold);
   border-radius: 8px;
+  min-height: 260px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 .calc-panel h4 {
   font-family: 'Inter', sans-serif;
@@ -301,6 +333,7 @@ code {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 .calc-panel h4::before {
   content: "∑";
@@ -310,12 +343,13 @@ code {
 }
 .calc-content {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.75;
   color: var(--ink);
   margin: 0;
   white-space: pre-wrap;
   word-break: break-word;
+  flex: 1;
 }
 .calc-content .k    { color: var(--primary); }        /* keyword / step marker */
 .calc-content .v    { color: var(--plum); font-weight: 500; }   /* variable name */
@@ -650,21 +684,16 @@ footer a:hover { text-decoration: underline; }
           <div class="demo-svg">
             <svg id="rwSvg" viewBox="0 0 400 300"></svg>
           </div>
-          <div class="demo-info">
-            <h4>State</h4>
-            <div class="stat"><span>Step</span><span id="rwStep-val">0</span></div>
-            <div class="stat"><span>Current node</span><span id="rwCurrent">—</span></div>
-            <div class="stat"><span>Most visited</span><span id="rwTop">—</span></div>
-            <h4 style="margin-top: 16px;">The rule</h4>
-            <p style="font-size: 13px; margin: 0; color: var(--ink-soft);">
-              At node $i$ with degree $d_i$, jump to each neighbour with probability
-              $\tfrac{1}{d_i}$.
-            </p>
+          <div class="calc-panel">
+            <h4>Live calculation</h4>
+            <pre class="calc-content" id="rwCalc">Press <b>Start</b> or <b>Step</b> to see the transition probabilities being computed here.</pre>
           </div>
         </div>
-        <div class="calc-panel">
-          <h4>Live calculation</h4>
-          <pre class="calc-content" id="rwCalc">Press <b>Start</b> or <b>Step</b> to see the transition probabilities being computed here.</pre>
+        <div class="demo-strip">
+          <span class="stat-inline"><span class="label">Step</span><span class="value" id="rwStep-val">0</span></span>
+          <span class="stat-inline"><span class="label">At</span><span class="value" id="rwCurrent">—</span></span>
+          <span class="stat-inline"><span class="label">Most visited</span><span class="value" id="rwTop">—</span></span>
+          <span class="stat-inline"><span class="label" style="color: var(--gold);">Rule</span><span class="value" style="color: var(--ink-soft); font-weight: 400;">at $i$, jump to each neighbour with probability $1/d_i$</span></span>
         </div>
       </div>
     </div>
@@ -767,22 +796,17 @@ footer a:hover { text-decoration: underline; }
           <div class="demo-svg">
             <svg id="ciaSvg" viewBox="0 0 400 300"></svg>
           </div>
-          <div class="demo-info">
-            <h4>State</h4>
-            <div class="stat"><span>Step</span><span id="ciaStep">0</span></div>
-            <div class="stat"><span>Last action</span><span id="ciaAction">—</span></div>
-            <div class="stat"><span>Restart prob. $1-\alpha$</span><span>0.15</span></div>
-            <h4 style="margin-top: 16px;">Legend</h4>
-            <div style="font-size: 12px; color: var(--ink-soft);">
-              <span style="color: var(--gold);">━━</span> wander (prob. $\alpha$)<br>
-              <span style="color: var(--sybil);">╌╌</span> restart (prob. $1-\alpha$)<br>
-              Redder node = higher badness score
-            </div>
+          <div class="calc-panel">
+            <h4>Live calculation</h4>
+            <pre class="calc-content" id="ciaCalc">Press <b>Start</b> to see the wander-vs-restart decision computed each step.</pre>
           </div>
         </div>
-        <div class="calc-panel">
-          <h4>Live calculation</h4>
-          <pre class="calc-content" id="ciaCalc">Press <b>Start</b> to see the wander-vs-restart decision computed each step.</pre>
+        <div class="demo-strip">
+          <span class="stat-inline"><span class="label">Step</span><span class="value" id="ciaStep">0</span></span>
+          <span class="stat-inline"><span class="label">Last action</span><span class="value" id="ciaAction">—</span></span>
+          <span class="stat-inline"><span class="label">$1-\alpha$</span><span class="value">0.15</span></span>
+          <span class="stat-inline"><span class="label" style="color: var(--gold);">━━</span><span class="value" style="color: var(--ink-soft); font-weight: 400;">wander (prob. $\alpha$)</span></span>
+          <span class="stat-inline"><span class="label" style="color: var(--sybil);">╌╌</span><span class="value" style="color: var(--ink-soft); font-weight: 400;">restart (prob. $1-\alpha$)</span></span>
         </div>
       </div>
 
@@ -817,22 +841,16 @@ footer a:hover { text-decoration: underline; }
           <div class="demo-svg">
             <svg id="srSvg" viewBox="0 0 400 300"></svg>
           </div>
-          <div class="demo-info">
-            <h4>State</h4>
-            <div class="stat"><span>Step $t$</span><span id="srStepVal">0</span></div>
-            <div class="stat"><span>Stop at $\Gamma$</span><span id="srGamma">3</span></div>
-            <div class="stat"><span>Max trust</span><span id="srMax">1.00</span></div>
-            <h4 style="margin-top: 16px;">Legend</h4>
-            <p style="font-size: 12px; color: var(--ink-soft); margin: 0;">
-              Deeper <span style="color: var(--benign);">green</span>
-              = more trust accumulated.
-              Sybils stay pale.
-            </p>
+          <div class="calc-panel">
+            <h4>Live calculation</h4>
+            <pre class="calc-content" id="srCalc">Press <b>Step +1</b> to see the matrix-vector update $\mathbf{p}^{(t)} = A D^{-1} \mathbf{p}^{(t-1)}$ worked out for a focus node.</pre>
           </div>
         </div>
-        <div class="calc-panel">
-          <h4>Live calculation</h4>
-          <pre class="calc-content" id="srCalc">Press <b>Step +1</b> to see the matrix-vector update $\mathbf{p}^{(t)} = A D^{-1} \mathbf{p}^{(t-1)}$ worked out for a focus node.</pre>
+        <div class="demo-strip">
+          <span class="stat-inline"><span class="label">Step $t$</span><span class="value" id="srStepVal">0</span></span>
+          <span class="stat-inline"><span class="label">Stop at $\Gamma$</span><span class="value" id="srGamma">3</span></span>
+          <span class="stat-inline"><span class="label">Max trust</span><span class="value" id="srMax">1.00</span></span>
+          <span class="stat-inline"><span class="label" style="color: var(--gold);">Legend</span><span class="value" style="color: var(--ink-soft); font-weight: 400;">deeper green = more trust; Sybils stay pale</span></span>
         </div>
       </div>
 
@@ -866,21 +884,16 @@ footer a:hover { text-decoration: underline; }
           <div class="demo-svg">
             <svg id="swSvg" viewBox="0 0 500 300"></svg>
           </div>
-          <div class="demo-info">
-            <h4>Counts</h4>
-            <div class="stat"><span>Walks sent</span><span id="swWalks">0</span></div>
-            <div class="stat"><span>→ Absorbed at $\ell_s$</span><span id="swSybil">0</span></div>
-            <div class="stat"><span>→ Absorbed at $\ell_b$</span><span id="swBenign">0</span></div>
-            <div class="stat"><span>Badness $\hat p$</span><span id="swBadness">—</span></div>
-            <p style="font-size: 12px; color: var(--muted); margin-top: 10px;">
-              Walkers start from the highlighted <em>unknown</em> node
-              and stop when they touch either label.
-            </p>
+          <div class="calc-panel">
+            <h4>Live calculation</h4>
+            <pre class="calc-content" id="swCalc">Press <b>Send walker</b> to see each walk's path and the running Monte-Carlo estimate of badness.</pre>
           </div>
         </div>
-        <div class="calc-panel">
-          <h4>Live calculation</h4>
-          <pre class="calc-content" id="swCalc">Press <b>Send walker</b> to see each walk's path and the running Monte-Carlo estimate of badness.</pre>
+        <div class="demo-strip">
+          <span class="stat-inline"><span class="label">Walks sent</span><span class="value" id="swWalks">0</span></span>
+          <span class="stat-inline"><span class="label">→ $\ell_s$</span><span class="value" id="swSybil">0</span></span>
+          <span class="stat-inline"><span class="label">→ $\ell_b$</span><span class="value" id="swBenign">0</span></span>
+          <span class="stat-inline"><span class="label">Badness $\hat p$</span><span class="value" id="swBadness">—</span></span>
         </div>
       </div>
 
@@ -912,21 +925,15 @@ footer a:hover { text-decoration: underline; }
           <div class="demo-svg">
             <svg id="bpSvg" viewBox="0 0 400 300"></svg>
           </div>
-          <div class="demo-info">
-            <h4>State</h4>
-            <div class="stat"><span>Iteration</span><span id="bpIter">0</span></div>
-            <div class="stat"><span>Messages sent</span><span id="bpMsgs">0</span></div>
-            <h4 style="margin-top: 16px;">Legend</h4>
-            <p style="font-size: 12px; color: var(--ink-soft); margin: 0;">
-              Blue arrows = messages $\mu_{ij}$ flowing along
-              <em>directed</em> edges. Node colour = current belief
-              (green = benign, red = Sybil).
-            </p>
+          <div class="calc-panel">
+            <h4>Live calculation</h4>
+            <pre class="calc-content" id="bpCalc">Press <b>Send messages</b> to see the belief update at a focus node.</pre>
           </div>
         </div>
-        <div class="calc-panel">
-          <h4>Live calculation</h4>
-          <pre class="calc-content" id="bpCalc">Press <b>Send messages</b> to see the belief update at a focus node.</pre>
+        <div class="demo-strip">
+          <span class="stat-inline"><span class="label">Iteration</span><span class="value" id="bpIter">0</span></span>
+          <span class="stat-inline"><span class="label">Messages sent</span><span class="value" id="bpMsgs">0</span></span>
+          <span class="stat-inline"><span class="label" style="color: var(--gold);">Legend</span><span class="value" style="color: var(--ink-soft); font-weight: 400;">blue arrows = $\mu_{ij}$; green node = benign belief, red = Sybil</span></span>
         </div>
       </div>
 
@@ -960,20 +967,15 @@ footer a:hover { text-decoration: underline; }
           <div class="demo-svg">
             <svg id="scarSvg" viewBox="0 0 400 300"></svg>
           </div>
-          <div class="demo-info">
-            <h4>State</h4>
-            <div class="stat"><span>Iteration</span><span id="scarIter">0</span></div>
-            <div class="stat"><span>Max $|\check p_i|$</span><span id="scarMax">0.00</span></div>
-            <h4 style="margin-top: 16px;">The rule</h4>
-            <p style="font-size: 12px; color: var(--ink-soft); margin: 0;">
-              $\check p_i^{(t)} = 2\!\!\sum_{k\in\partial i}\!\check w_{ik}\,
-              \check p_k^{(t-1)} + \check q_i$
-            </p>
+          <div class="calc-panel">
+            <h4>Live calculation</h4>
+            <pre class="calc-content" id="scarCalc">Press <b>Step +1</b> to see the residual update rule computed for a focus node.</pre>
           </div>
         </div>
-        <div class="calc-panel">
-          <h4>Live calculation</h4>
-          <pre class="calc-content" id="scarCalc">Press <b>Step +1</b> to see the residual update rule computed for a focus node.</pre>
+        <div class="demo-strip">
+          <span class="stat-inline"><span class="label">Iteration</span><span class="value" id="scarIter">0</span></span>
+          <span class="stat-inline"><span class="label">Max $|\check p_i|$</span><span class="value" id="scarMax">0.00</span></span>
+          <span class="stat-inline"><span class="label" style="color: var(--gold);">Rule</span><span class="value" style="color: var(--ink-soft); font-weight: 400;">$\check p_i \leftarrow 2\sum_{k\in\partial i}\!\check w_{ik}\check p_k + \check q_i$</span></span>
         </div>
       </div>
 
