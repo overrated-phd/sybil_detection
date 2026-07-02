@@ -1,0 +1,2352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Understanding Graph-based Sybil Detection — a visual companion</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<script>
+  MathJax = {
+    tex: { inlineMath: [['$', '$'], ['\\(', '\\)']],
+           displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+    svg: { fontCache: 'global' }
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+<style>
+/* -------------------- Design tokens -------------------- */
+:root {
+  --bg:        #f7f3ea;
+  --bg-card:  #ffffff;
+  --bg-soft:  #f0eadb;
+  --ink:       #1c1c1c;
+  --ink-soft: #4a4a4a;
+  --muted:    #7a7a7a;
+  --line:      #d9d0bd;
+  --line-soft: #e8e1d0;
+
+  --primary:  #1e3a5f;
+  --primary-2:#2c5688;
+  --benign:   #3b7a52;
+  --benign-soft:#a8cdb4;
+  --sybil:    #b0413e;
+  --sybil-soft:#e2a7a5;
+  --gold:     #b7862a;
+  --plum:     #6f4e7c;
+
+  --shadow-sm: 0 1px 2px rgba(28,28,28,.06);
+  --shadow:    0 6px 18px rgba(28,28,28,.08);
+  --shadow-lg: 0 12px 40px rgba(28,28,28,.10);
+
+  --radius: 10px;
+  --radius-lg: 16px;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* -------------------- Layout -------------------- */
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* -------------------- Header -------------------- */
+header.masthead {
+  padding: 72px 0 56px;
+  background: linear-gradient(180deg, #eee6d3 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--line);
+}
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+h1.title {
+  font-family: 'Playfair Display', serif;
+  font-weight: 700;
+  font-size: clamp(30px, 5vw, 50px);
+  line-height: 1.1;
+  margin: 0 0 18px;
+  color: var(--primary);
+  letter-spacing: -0.02em;
+}
+h1.title em {
+  font-style: italic;
+  color: var(--sybil);
+}
+.subtitle {
+  font-size: 19px;
+  color: var(--ink-soft);
+  max-width: 640px;
+  margin: 0 0 28px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  font-size: 14px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.meta strong { color: var(--ink-soft); font-weight: 500; }
+
+/* -------------------- Nav / TOC -------------------- */
+nav.toc {
+  background: var(--bg-soft);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 0;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  backdrop-filter: blur(8px);
+  background: rgba(240, 234, 219, 0.92);
+}
+nav.toc ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0 24px;
+  max-width: 960px;
+  margin: 0 auto;
+  list-style: none;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+nav.toc a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  padding: 4px 0;
+  border-bottom: 1px solid transparent;
+  transition: color .15s, border-color .15s;
+}
+nav.toc a:hover { color: var(--primary); border-bottom-color: var(--primary); }
+nav.toc .num { color: var(--gold); margin-right: 6px; }
+
+/* -------------------- Sections -------------------- */
+section {
+  padding: 64px 0 40px;
+  border-bottom: 1px solid var(--line-soft);
+}
+section:last-of-type { border-bottom: none; }
+h2 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(26px, 3.5vw, 36px);
+  color: var(--primary);
+  margin: 0 0 6px;
+  letter-spacing: -0.01em;
+}
+h2 .sec-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: var(--gold);
+  letter-spacing: 0.15em;
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 400;
+}
+.lead {
+  font-size: 18px;
+  color: var(--ink-soft);
+  max-width: 700px;
+  margin: 10px 0 30px;
+}
+h3 {
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+  font-size: 20px;
+  margin: 34px 0 10px;
+  color: var(--primary);
+}
+p { margin: 0 0 14px; }
+strong { color: var(--ink); font-weight: 600; }
+em { color: var(--ink-soft); }
+code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9em;
+  background: var(--bg-soft);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--primary);
+}
+
+/* -------------------- Cards & callouts -------------------- */
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 24px 26px;
+  box-shadow: var(--shadow);
+  margin: 24px 0;
+}
+.card h3:first-child { margin-top: 0; }
+
+.callout {
+  background: var(--bg-soft);
+  border-left: 4px solid var(--gold);
+  padding: 14px 18px;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  margin: 18px 0;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+.callout strong { color: var(--gold); }
+.callout.blue { border-left-color: var(--primary); background: #eaf0f7; }
+.callout.blue strong { color: var(--primary); }
+.callout.red { border-left-color: var(--sybil); background: #f6e6e5; }
+.callout.red strong { color: var(--sybil); }
+.callout.green { border-left-color: var(--benign); background: #e8f0ea; }
+.callout.green strong { color: var(--benign); }
+
+/* -------------------- Demo containers -------------------- */
+.demo {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  margin: 22px 0;
+  box-shadow: var(--shadow-sm);
+}
+.demo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.demo-title {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.demo-body {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 720px) {
+  .demo-body { grid-template-columns: 1fr; }
+}
+.demo-svg {
+  background: var(--bg-soft);
+  border-radius: var(--radius);
+  padding: 8px;
+  overflow: hidden;
+}
+.demo-svg svg { display: block; width: 100%; height: auto; }
+.demo-info { font-size: 14px; }
+.demo-info h4 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin: 0 0 8px;
+  font-weight: 500;
+}
+.stat {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line-soft);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+}
+.stat span:first-child { color: var(--ink-soft); }
+.stat span:last-child { color: var(--primary); font-weight: 500; }
+
+/* -------------------- Calculation panels -------------------- */
+.calc-panel {
+  margin-top: 14px;
+  padding: 14px 18px;
+  background: #fbf7ed;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--gold);
+  border-radius: 8px;
+}
+.calc-panel h4 {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--gold);
+  margin: 0 0 10px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.calc-panel h4::before {
+  content: "∑";
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  color: var(--gold);
+}
+.calc-content {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--ink);
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.calc-content .k    { color: var(--primary); }        /* keyword / step marker */
+.calc-content .v    { color: var(--plum); font-weight: 500; }   /* variable name */
+.calc-content .n    { color: var(--gold); }           /* numeric literal */
+.calc-content .op   { color: var(--muted); }          /* operator */
+.calc-content .hi   { background: #fce9b0; padding: 1px 4px; border-radius: 3px; color: var(--ink); font-weight: 500; }
+.calc-content .wander  { color: var(--benign); font-weight: 600; }
+.calc-content .restart { color: var(--sybil);  font-weight: 600; }
+.calc-content .rule {
+  color: var(--muted);
+  border-top: 1px dashed var(--line);
+  display: block;
+  margin: 6px 0;
+  padding-top: 6px;
+  font-style: italic;
+  font-size: 11.5px;
+}
+.calc-content .arrow { color: var(--muted); }
+
+/* -------------------- Buttons -------------------- */
+.controls { display: flex; gap: 8px; flex-wrap: wrap; }
+button.btn {
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  background: var(--bg-card);
+  color: var(--ink-soft);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all .15s;
+}
+button.btn:hover { border-color: var(--primary); color: var(--primary); }
+button.btn.primary {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+}
+button.btn.primary:hover { background: var(--primary-2); border-color: var(--primary-2); color: white; }
+button.btn.ghost { border-color: transparent; }
+button.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* -------------------- Matrix rendering -------------------- */
+.matrix {
+  display: inline-grid;
+  gap: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  padding: 8px;
+  background: var(--bg-soft);
+  border-radius: var(--radius);
+}
+.matrix .cell {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-card);
+  color: var(--ink-soft);
+  border-radius: 3px;
+  transition: all .2s;
+}
+.matrix .cell.one { background: var(--primary); color: white; font-weight: 500; }
+.matrix .cell.highlight { background: var(--gold); color: white; }
+.matrix .head {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* -------------------- SVG element styling -------------------- */
+.node-benign { fill: #d5e6db; stroke: var(--benign); stroke-width: 2; }
+.node-sybil  { fill: #f0d5d4; stroke: var(--sybil);  stroke-width: 2; }
+.node-unknown{ fill: white;    stroke: var(--muted); stroke-width: 2; }
+.node-benign-seed { fill: var(--benign); stroke: var(--benign); stroke-width: 2.5; }
+.node-sybil-seed  { fill: var(--sybil);  stroke: var(--sybil);  stroke-width: 2.5; }
+.edge { stroke: #bfb6a0; stroke-width: 1.5; fill: none; }
+.node-label { fill: var(--ink); font-family: 'JetBrains Mono', monospace; font-size: 10px; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+.seed-label { fill: white; font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+
+/* Walker animation styles */
+.walker { fill: var(--gold); stroke: #7a5a1c; stroke-width: 2; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2)); }
+.walker-trail { stroke: var(--gold); stroke-width: 2.5; fill: none; opacity: 0.6; stroke-linecap: round; }
+.restart-arrow { stroke: var(--sybil); stroke-width: 2; stroke-dasharray: 4 3; fill: none; opacity: 0.7; }
+.message-flow { stroke: var(--primary-2); stroke-width: 2; fill: none; }
+
+/* Nodes clickable */
+.clickable circle { cursor: pointer; transition: all .15s; }
+.clickable circle:hover { stroke-width: 3.5; }
+
+/* Heat overlay */
+.heat-benign { transition: fill .4s; }
+.heat-sybil { transition: fill .4s; }
+
+/* Two-col layout */
+.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+  margin: 20px 0;
+}
+@media (max-width: 720px) { .two-col { grid-template-columns: 1fr; } }
+
+/* Table */
+table.compare {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+  font-size: 14px;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+table.compare th, table.compare td {
+  padding: 10px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line-soft);
+}
+table.compare th {
+  background: var(--primary);
+  color: white;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.03em;
+}
+table.compare tr:last-child td { border-bottom: none; }
+table.compare tr:nth-child(even) td { background: var(--bg-soft); }
+table.compare tr.highlight-row td { background: #f6ecd4; font-weight: 500; }
+
+/* Footer */
+footer {
+  padding: 40px 0 60px;
+  color: var(--muted);
+  font-size: 14px;
+  border-top: 1px solid var(--line);
+  background: var(--bg-soft);
+}
+footer .container { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+footer a { color: var(--primary); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+/* Small helper */
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--bg-soft);
+  color: var(--ink-soft);
+  margin-right: 6px;
+}
+.tag.benign { background: #e8f0ea; color: var(--benign); }
+.tag.sybil  { background: #f6e6e5; color: var(--sybil); }
+.tag.primary { background: #eaf0f7; color: var(--primary); }
+
+/* Method navigator (buttons at top of methods section) */
+.method-nav {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 20px 0 30px;
+  padding: 8px;
+  background: var(--bg-soft);
+  border-radius: 10px;
+}
+.method-nav button {
+  flex: 1;
+  min-width: 100px;
+  padding: 10px 8px;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  transition: all .2s;
+}
+.method-nav button:hover { background: var(--bg-card); color: var(--primary); }
+.method-nav button.active {
+  background: var(--primary);
+  color: white;
+  box-shadow: var(--shadow-sm);
+}
+
+.method-panel { display: none; }
+.method-panel.active { display: block; animation: fadeIn 0.3s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Legend badges */
+.legend-row { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; margin: 10px 0; color: var(--ink-soft); }
+.legend-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; vertical-align: middle; margin-right: 5px; border: 1.5px solid; }
+</style>
+</head>
+<body>
+
+<!-- ========================= HEADER ========================= -->
+<header class="masthead">
+  <div class="container">
+    <div class="eyebrow">Visual companion · PhD Course</div>
+    <h1 class="title">Understanding graph-based <em>Sybil detection</em></h1>
+    <p class="subtitle">
+      An interactive walkthrough of the graphs, random walks, and detection algorithms
+      that turn a decade of Sybil-defense heuristics into a single unified framework.
+    </p>
+    <div class="meta">
+      <span><strong>Presenter:</strong> Maju Sumanto</span>
+      <span><strong>Course:</strong> Advanced Security Technologies</span>
+      <span><strong>Supervisor:</strong> Prof.&nbsp;Masahiro Mambo</span>
+      <span><strong>Institution:</strong> Kanazawa University</span>
+    </div>
+  </div>
+</header>
+
+<!-- ========================= TOC ========================= -->
+<nav class="toc">
+  <ol>
+    <li><a href="#graphs"><span class="num">01</span>Graphs — the foundation</a></li>
+    <li><a href="#walks"><span class="num">02</span>Random walks</a></li>
+    <li><a href="#sybil"><span class="num">03</span>The Sybil problem</a></li>
+    <li><a href="#methods"><span class="num">04</span>The five methods</a></li>
+    <li><a href="#framework"><span class="num">05</span>Unified framework</a></li>
+  </ol>
+</nav>
+
+<!-- ========================= SECTION 1: GRAPHS ========================= -->
+<section id="graphs">
+  <div class="container">
+    <h2><span class="sec-num">01 · Foundation</span>What is a graph?</h2>
+    <p class="lead">
+      A graph is just a set of dots (<strong>nodes</strong>) and lines connecting them
+      (<strong>edges</strong>). In a social network, each node is a person and each
+      edge is a friendship. Everything that follows on this page — trust, walks,
+      detection — happens on this simple object.
+    </p>
+
+    <div class="card">
+      <h3>Try it: click any node</h3>
+      <p>The <em>adjacency matrix</em> $A$ on the right records who is connected to whom
+        — entry $A_{ij}=1$ if there's an edge between nodes $i$ and $j$, and $0$ otherwise.
+        Click a node in the graph to highlight its row.</p>
+
+      <div class="demo">
+        <div class="demo-body">
+          <div class="demo-svg">
+            <svg id="graphIntro" viewBox="0 0 400 260" class="clickable"></svg>
+          </div>
+          <div class="demo-info">
+            <h4>Adjacency matrix $A$</h4>
+            <div id="matrixIntro"></div>
+            <p style="margin-top: 12px; font-size: 13px; color: var(--muted);">
+              Symmetric because friendships go both ways.
+              A row of $A$ is the "neighbour indicator" for that node.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3>The three matrices you need to know</h3>
+
+    <div class="two-col">
+      <div class="card" style="margin: 0;">
+        <div class="tag primary">Degree matrix $D$</div>
+        <p style="margin-top: 10px;">
+          Diagonal matrix. $D_{ii}$ = the number of edges attached to node $i$
+          (its <em>degree</em> $d_i$).
+        </p>
+        <p style="font-size: 13px; color: var(--muted); margin: 0;">
+          It tells you how "popular" each node is.
+        </p>
+      </div>
+      <div class="card" style="margin: 0;">
+        <div class="tag primary">Laplacian $L = D - A$</div>
+        <p style="margin-top: 10px;">
+          Combines both. Its <em>eigenvectors</em> and <em>eigenvalues</em>
+          encode global structure: communities, boundaries, clusters.
+        </p>
+        <p style="font-size: 13px; color: var(--muted); margin: 0;">
+          The star of graph signal processing.
+        </p>
+      </div>
+    </div>
+
+    <div class="callout blue">
+      <strong>Key idea for later.</strong> A <em>signal</em> on a graph is just one
+      number per node — for example, "how likely is this user to be a Sybil?".
+      Everything in Sybil detection boils down to: take an initial guess signal,
+      spread it around the graph using $A$ and $D$, and read off the answer.
+    </div>
+  </div>
+</section>
+
+<!-- ========================= SECTION 2: RANDOM WALKS ========================= -->
+<section id="walks">
+  <div class="container">
+    <h2><span class="sec-num">02 · The engine</span>Random walks on graphs</h2>
+    <p class="lead">
+      A <strong>random walker</strong> is a token that hops between nodes.
+      At every step, it picks one of the current node's neighbours uniformly at random
+      and moves there. That's it. From this ridiculously simple rule, all sorts of
+      "trust flow" and "influence spread" phenomena emerge.
+    </p>
+
+    <div class="card">
+      <h3>Try it: watch a walker roam</h3>
+      <p>Press <strong>Start</strong>. The walker begins at a random node and moves
+        one edge per tick. Each node's colour deepens according to how many times
+        it has been visited so far. Notice how popular (high-degree) nodes get
+        visited more.</p>
+
+      <div class="demo">
+        <div class="demo-header">
+          <div class="demo-title">Random walk demo</div>
+          <div class="controls">
+            <button class="btn primary" id="rwStart">▶ Start</button>
+            <button class="btn" id="rwStep">Step</button>
+            <button class="btn ghost" id="rwReset">↺ Reset</button>
+          </div>
+        </div>
+        <div class="demo-body">
+          <div class="demo-svg">
+            <svg id="rwSvg" viewBox="0 0 400 300"></svg>
+          </div>
+          <div class="demo-info">
+            <h4>State</h4>
+            <div class="stat"><span>Step</span><span id="rwStep-val">0</span></div>
+            <div class="stat"><span>Current node</span><span id="rwCurrent">—</span></div>
+            <div class="stat"><span>Most visited</span><span id="rwTop">—</span></div>
+            <h4 style="margin-top: 16px;">The rule</h4>
+            <p style="font-size: 13px; margin: 0; color: var(--ink-soft);">
+              At node $i$ with degree $d_i$, jump to each neighbour with probability
+              $\tfrac{1}{d_i}$.
+            </p>
+          </div>
+        </div>
+        <div class="calc-panel">
+          <h4>Live calculation</h4>
+          <pre class="calc-content" id="rwCalc">Press <b>Start</b> or <b>Step</b> to see the transition probabilities being computed here.</pre>
+        </div>
+      </div>
+    </div>
+
+    <h3>The math is a matrix multiplication</h3>
+    <p>Let $p_i^{(t)}$ = the probability the walker is at node $i$ at step $t$.
+      Then all the probabilities update in one go:</p>
+
+    $$
+      \mathbf{p}^{(t)} = \underbrace{A D^{-1}}_{\text{transition matrix}}\ \mathbf{p}^{(t-1)}
+    $$
+
+    <p>Here $AD^{-1}$ is the <strong>random-walk transition matrix</strong>: column $j$
+      is a probability vector saying where the walker goes from $j$. This one operation
+      — multiply a signal by $AD^{-1}$ — is the engine that powers CIA, SybilRank,
+      SybilWalk, and SybilSCAR-D.</p>
+
+    <div class="callout">
+      <strong>Why it matters for Sybil detection.</strong> Because the boundary between
+      Sybils and honest users has <em>few edges</em>, a random walker starting on one
+      side has a hard time getting to the other side within a small number of steps.
+      This asymmetry is what every method below exploits.
+    </div>
+  </div>
+</section>
+
+<!-- ========================= SECTION 3: SYBIL PROBLEM ========================= -->
+<section id="sybil">
+  <div class="container">
+    <h2><span class="sec-num">03 · The problem</span>Sybil attacks &amp; the structural clue</h2>
+    <p class="lead">
+      A <strong>Sybil attack</strong> is when one adversary creates many fake accounts
+      to unfairly influence a system. On today's OSNs they're used to spread
+      disinformation, amplify propaganda, boost fake reviews, and manipulate elections.
+      What makes them detectable is a beautiful structural asymmetry.
+    </p>
+
+    <div class="card">
+      <h3>The one assumption everything hinges on</h3>
+      <p>An attacker can freely connect their fake accounts to each other
+        (<span class="tag sybil">Sybil</span>–<span class="tag sybil">Sybil</span> edges are cheap),
+        but they <em>cannot force</em> honest users to accept them as friends.
+        So <span class="tag sybil">Sybil</span>–<span class="tag benign">benign</span>
+        edges are <strong>rare</strong>.</p>
+
+      <div class="demo-svg" style="max-width: 560px; margin: 20px auto;">
+        <svg id="sybilProblem" viewBox="0 0 560 240"></svg>
+      </div>
+      <div class="legend-row" style="justify-content: center;">
+        <span><span class="legend-dot" style="background: #d5e6db; border-color: var(--benign);"></span>benign user</span>
+        <span><span class="legend-dot" style="background: #f0d5d4; border-color: var(--sybil);"></span>Sybil account</span>
+        <span><span class="legend-dot" style="background: var(--benign); border-color: var(--benign);"></span>known benign (seed)</span>
+        <span><span class="legend-dot" style="background: var(--sybil); border-color: var(--sybil);"></span>known Sybil (seed)</span>
+      </div>
+    </div>
+
+    <div class="callout red">
+      <strong>Consequence.</strong> The Sybil region is essentially a
+      <em>community</em> weakly attached to the honest community.
+      Sybil detection thus becomes: <em>find the community boundary,
+      given a few labelled seeds on each side.</em>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= SECTION 4: METHODS ========================= -->
+<section id="methods">
+  <div class="container">
+    <h2><span class="sec-num">04 · The methods</span>Five algorithms, animated</h2>
+    <p class="lead">
+      Every method starts with a prior score on the seeds and propagates it
+      around the graph until it stabilises. What differs is <em>how</em> the score spreads.
+      Click through the five algorithms below and watch each one work.
+    </p>
+
+    <div class="method-nav" id="methodNav">
+      <button data-target="m-cia"       class="active">CIA</button>
+      <button data-target="m-sybilrank">SybilRank</button>
+      <button data-target="m-sybilwalk">SybilWalk</button>
+      <button data-target="m-sybilbelief">SybilBelief</button>
+      <button data-target="m-sybilscar">SybilSCAR</button>
+    </div>
+
+    <!-- ---------- CIA ---------- -->
+    <div class="method-panel active" id="m-cia">
+      <h3>Method 1 — CIA <span style="font-weight: 400; color: var(--muted); font-size: 14px;">Yang et al., 2012</span></h3>
+      <p><strong>Intuition:</strong> guilt by association. Send a walker out from a
+        <span class="tag sybil">known Sybil</span> seed. It wanders — but every so often
+        it <em>restarts</em> at a seed. Nodes it visits most often are also probably Sybil.</p>
+
+      <div class="demo">
+        <div class="demo-header">
+          <div class="demo-title">CIA · random walk with restart from Sybils</div>
+          <div class="controls">
+            <button class="btn primary" id="ciaStart">▶ Start</button>
+            <button class="btn ghost" id="ciaReset">↺ Reset</button>
+          </div>
+        </div>
+        <div class="demo-body">
+          <div class="demo-svg">
+            <svg id="ciaSvg" viewBox="0 0 400 300"></svg>
+          </div>
+          <div class="demo-info">
+            <h4>State</h4>
+            <div class="stat"><span>Step</span><span id="ciaStep">0</span></div>
+            <div class="stat"><span>Last action</span><span id="ciaAction">—</span></div>
+            <div class="stat"><span>Restart prob. $1-\alpha$</span><span>0.15</span></div>
+            <h4 style="margin-top: 16px;">Legend</h4>
+            <div style="font-size: 12px; color: var(--ink-soft);">
+              <span style="color: var(--gold);">━━</span> wander (prob. $\alpha$)<br>
+              <span style="color: var(--sybil);">╌╌</span> restart (prob. $1-\alpha$)<br>
+              Redder node = higher badness score
+            </div>
+          </div>
+        </div>
+        <div class="calc-panel">
+          <h4>Live calculation</h4>
+          <pre class="calc-content" id="ciaCalc">Press <b>Start</b> to see the wander-vs-restart decision computed each step.</pre>
+        </div>
+      </div>
+
+      $$
+        \mathbf{p}^{(t)} = \underbrace{\alpha\, A D^{-1}\,\mathbf{p}^{(t-1)}}_{\text{random-walk step}}
+        + \underbrace{(1-\alpha)\,\mathbf{p}^{(0)}}_{\text{restart to seeds}}
+      $$
+
+      <div class="callout"><strong>What could go wrong?</strong> With $\alpha$ too high the walker
+        drifts too far and the Sybil–benign boundary gets blurred.
+        Typical value: $\alpha=0.85$.</div>
+    </div>
+
+    <!-- ---------- SybilRank ---------- -->
+    <div class="method-panel" id="m-sybilrank">
+      <h3>Method 2 — SybilRank <span style="font-weight: 400; color: var(--muted); font-size: 14px;">Cao et al., 2012</span></h3>
+      <p><strong>Intuition:</strong> trust flows out from friends. Start walkers at
+        <span class="tag benign">known benign</span> seeds. Stop them early — after
+        only $\Gamma \approx \log N$ steps. Too few steps to sneak across the sparse cut,
+        so Sybils end up with low trust.</p>
+
+      <div class="demo">
+        <div class="demo-header">
+          <div class="demo-title">SybilRank · early-terminated walk from benign</div>
+          <div class="controls">
+            <button class="btn primary" id="srStep">▶ Step +1</button>
+            <button class="btn" id="srAuto">▶▶ Auto-run</button>
+            <button class="btn ghost" id="srReset">↺ Reset</button>
+          </div>
+        </div>
+        <div class="demo-body">
+          <div class="demo-svg">
+            <svg id="srSvg" viewBox="0 0 400 300"></svg>
+          </div>
+          <div class="demo-info">
+            <h4>State</h4>
+            <div class="stat"><span>Step $t$</span><span id="srStepVal">0</span></div>
+            <div class="stat"><span>Stop at $\Gamma$</span><span id="srGamma">3</span></div>
+            <div class="stat"><span>Max trust</span><span id="srMax">1.00</span></div>
+            <h4 style="margin-top: 16px;">Legend</h4>
+            <p style="font-size: 12px; color: var(--ink-soft); margin: 0;">
+              Deeper <span style="color: var(--benign);">green</span>
+              = more trust accumulated.
+              Sybils stay pale.
+            </p>
+          </div>
+        </div>
+        <div class="calc-panel">
+          <h4>Live calculation</h4>
+          <pre class="calc-content" id="srCalc">Press <b>Step +1</b> to see the matrix-vector update $\mathbf{p}^{(t)} = A D^{-1} \mathbf{p}^{(t-1)}$ worked out for a focus node.</pre>
+        </div>
+      </div>
+
+      $$
+        \mathbf{p}^{(t)} = AD^{-1}\,\mathbf{p}^{(t-1)},\qquad
+        \text{stop at } \Gamma=\lfloor\log N\rfloor,\qquad
+        p_i \leftarrow p_i^{(\Gamma)}/d_i
+      $$
+
+      <div class="callout"><strong>The trick:</strong> stopping early is a feature, not a bug —
+        it prevents trust from leaking across the sparse cut into the Sybil side.</div>
+    </div>
+
+    <!-- ---------- SybilWalk ---------- -->
+    <div class="method-panel" id="m-sybilwalk">
+      <h3>Method 3 — SybilWalk <span style="font-weight: 400; color: var(--muted); font-size: 14px;">Jia, Wang &amp; Gong, 2017</span></h3>
+      <p><strong>Intuition:</strong> race to the labelled node. Add two extra "label"
+        nodes to the graph — $\ell_b$ (attached to benign seeds) and $\ell_s$
+        (attached to Sybil seeds). From each unknown user, run a random walk and see
+        which label it hits first. That probability is the badness score.</p>
+
+      <div class="demo">
+        <div class="demo-header">
+          <div class="demo-title">SybilWalk · absorbing walk on augmented graph</div>
+          <div class="controls">
+            <button class="btn primary" id="swStart">▶ Send walker</button>
+            <button class="btn ghost" id="swReset">↺ Reset counts</button>
+          </div>
+        </div>
+        <div class="demo-body">
+          <div class="demo-svg">
+            <svg id="swSvg" viewBox="0 0 500 300"></svg>
+          </div>
+          <div class="demo-info">
+            <h4>Counts</h4>
+            <div class="stat"><span>Walks sent</span><span id="swWalks">0</span></div>
+            <div class="stat"><span>→ Absorbed at $\ell_s$</span><span id="swSybil">0</span></div>
+            <div class="stat"><span>→ Absorbed at $\ell_b$</span><span id="swBenign">0</span></div>
+            <div class="stat"><span>Badness $\hat p$</span><span id="swBadness">—</span></div>
+            <p style="font-size: 12px; color: var(--muted); margin-top: 10px;">
+              Walkers start from the highlighted <em>unknown</em> node
+              and stop when they touch either label.
+            </p>
+          </div>
+        </div>
+        <div class="calc-panel">
+          <h4>Live calculation</h4>
+          <pre class="calc-content" id="swCalc">Press <b>Send walker</b> to see each walk's path and the running Monte-Carlo estimate of badness.</pre>
+        </div>
+      </div>
+
+      $$
+        p_i \;=\; \Pr\bigl(\text{walk from } i \text{ hits } \ell_s \text{ first}\bigr)
+      $$
+
+      <div class="callout blue"><strong>Advantage:</strong> uses <em>both</em> benign and
+        Sybil labels simultaneously — twice the information vs. CIA or SybilRank.</div>
+    </div>
+
+    <!-- ---------- SybilBelief ---------- -->
+    <div class="method-panel" id="m-sybilbelief">
+      <h3>Method 4 — SybilBelief <span style="font-weight: 400; color: var(--muted); font-size: 14px;">Gong, Frank &amp; Mittal, 2014</span></h3>
+      <p><strong>Intuition:</strong> nodes gossip about each other. Each node holds a
+        <em>belief</em> (Sybil vs. benign). Neighbours exchange <em>messages</em> along
+        every edge — <em>"based on what I know, here's what I think you should
+        believe."</em> Iterate until the beliefs stabilise.</p>
+
+      <div class="demo">
+        <div class="demo-header">
+          <div class="demo-title">SybilBelief · message passing (loopy BP)</div>
+          <div class="controls">
+            <button class="btn primary" id="bpStart">▶ Send messages</button>
+            <button class="btn ghost" id="bpReset">↺ Reset</button>
+          </div>
+        </div>
+        <div class="demo-body">
+          <div class="demo-svg">
+            <svg id="bpSvg" viewBox="0 0 400 300"></svg>
+          </div>
+          <div class="demo-info">
+            <h4>State</h4>
+            <div class="stat"><span>Iteration</span><span id="bpIter">0</span></div>
+            <div class="stat"><span>Messages sent</span><span id="bpMsgs">0</span></div>
+            <h4 style="margin-top: 16px;">Legend</h4>
+            <p style="font-size: 12px; color: var(--ink-soft); margin: 0;">
+              Blue arrows = messages $\mu_{ij}$ flowing along
+              <em>directed</em> edges. Node colour = current belief
+              (green = benign, red = Sybil).
+            </p>
+          </div>
+        </div>
+        <div class="calc-panel">
+          <h4>Live calculation</h4>
+          <pre class="calc-content" id="bpCalc">Press <b>Send messages</b> to see the belief update at a focus node.</pre>
+        </div>
+      </div>
+
+      $$
+        \mu_{ij}^{(t+1)}(s_j)
+        \;\propto\; \sum_{s_i=\pm 1} \phi_i(s_i)\, \psi_{ij}(s_i,s_j)
+        \!\!\!\prod_{k\in\partial i\setminus j}\!\!\! \mu_{ki}^{(t)}(s_i)
+      $$
+
+      <div class="callout red"><strong>Cost:</strong> non-linear, no convergence guarantee,
+        doesn't scale to millions of nodes. But when it works, it's very accurate.</div>
+    </div>
+
+    <!-- ---------- SybilSCAR ---------- -->
+    <div class="method-panel" id="m-sybilscar">
+      <h3>Method 5 — SybilSCAR <span style="font-weight: 400; color: var(--muted); font-size: 14px;">Wang et al., 2018</span></h3>
+      <p><strong>Intuition:</strong> loopy BP without the pain. Skip the
+        "exclude-recipient" bookkeeping. Every node just averages a residual score from
+        <em>all</em> its neighbours. Simple, scalable, provably convergent.</p>
+
+      <div class="demo">
+        <div class="demo-header">
+          <div class="demo-title">SybilSCAR · scalable propagation</div>
+          <div class="controls">
+            <button class="btn primary" id="scarStep">▶ Step +1</button>
+            <button class="btn" id="scarAuto">▶▶ Auto-run</button>
+            <button class="btn ghost" id="scarReset">↺ Reset</button>
+          </div>
+        </div>
+        <div class="demo-body">
+          <div class="demo-svg">
+            <svg id="scarSvg" viewBox="0 0 400 300"></svg>
+          </div>
+          <div class="demo-info">
+            <h4>State</h4>
+            <div class="stat"><span>Iteration</span><span id="scarIter">0</span></div>
+            <div class="stat"><span>Max $|\check p_i|$</span><span id="scarMax">0.00</span></div>
+            <h4 style="margin-top: 16px;">The rule</h4>
+            <p style="font-size: 12px; color: var(--ink-soft); margin: 0;">
+              $\check p_i^{(t)} = 2\!\!\sum_{k\in\partial i}\!\check w_{ik}\,
+              \check p_k^{(t-1)} + \check q_i$
+            </p>
+          </div>
+        </div>
+        <div class="calc-panel">
+          <h4>Live calculation</h4>
+          <pre class="calc-content" id="scarCalc">Press <b>Step +1</b> to see the residual update rule computed for a focus node.</pre>
+        </div>
+      </div>
+
+      <div class="callout green"><strong>Sweet spot in practice.</strong>
+        Same $1/\lambda$ kernel as SybilWalk, but scales to real OSNs — and unlike
+        SybilBelief, it's guaranteed to converge.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================= SECTION 5: FRAMEWORK ========================= -->
+<section id="framework">
+  <div class="container">
+    <h2><span class="sec-num">05 · The finale</span>One framework to rule them all</h2>
+    <p class="lead">
+      The main insight of Furutani et al. (2022): every one of the five algorithms
+      you just watched can be rewritten as the <em>same</em> mathematical operation —
+      a <strong>low-pass graph filter</strong>. Methods differ only in <em>which</em>
+      filter and <em>which</em> matrix.
+    </p>
+
+    $$
+      \boxed{\ \mathbf{p} \;=\; V\, h(\Lambda)\, V^{-1}\, \mathbf{q}\ }
+    $$
+
+    <p>where $V, \Lambda$ come from the eigendecomposition of a <em>shift matrix</em>
+      $S = V\Lambda V^{-1}$ and $h$ is a <em>filter kernel</em>.</p>
+
+    <table class="compare">
+      <thead>
+        <tr>
+          <th>Method</th>
+          <th>Shift matrix $S$</th>
+          <th>Filter kernel $h(\lambda)$</th>
+          <th>What it's good at</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>CIA</strong></td>
+          <td>$\mathcal{L}_{\text{rw}}$</td>
+          <td>$(1-\alpha)/(1-\alpha(1-\lambda))$</td>
+          <td>Simple, but fragile to noise</td>
+        </tr>
+        <tr>
+          <td><strong>SybilRank</strong></td>
+          <td>$\mathcal{L}_{\text{rw}}$</td>
+          <td>$(1-\lambda)^{\Gamma}$</td>
+          <td>Fast; poor on sparse graphs</td>
+        </tr>
+        <tr>
+          <td><strong>SybilWalk</strong></td>
+          <td>$\mathcal{L}_{\text{aug}}$</td>
+          <td>$1/\lambda$</td>
+          <td>Uses both label types</td>
+        </tr>
+        <tr>
+          <td><strong>SybilSCAR-C</strong></td>
+          <td>$\mathcal{L}_{\max}$</td>
+          <td>$1/\lambda$</td>
+          <td>Scalable, works on realistic graphs</td>
+        </tr>
+        <tr>
+          <td><strong>SybilBelief</strong></td>
+          <td>$H(r)$ (Bethe-Hessian)</td>
+          <td>Ideal low-pass</td>
+          <td>Best when it converges</td>
+        </tr>
+        <tr class="highlight-row">
+          <td><strong>SybilHeat</strong> <span class="tag primary">new</span></td>
+          <td>$\mathcal{L}_{\tau}$ (regularised)</td>
+          <td>$e^{-s\lambda}$ (heat kernel)</td>
+          <td>Consistent across graph types</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="callout blue">
+      <strong>Take-away.</strong> To design a good Sybil detector, you need:
+      (1) a filter $h(\lambda)$ that keeps low frequencies and kills high frequencies,
+      and (2) a shift matrix $S$ whose low-frequency eigenvectors actually see the
+      community boundary. That's it. Everything else is engineering.
+    </div>
+  </div>
+</section>
+
+<!-- ========================= FOOTER ========================= -->
+<footer>
+  <div class="container">
+    <div>
+      <div style="color: var(--ink-soft); margin-bottom: 4px;">
+        Based on <em>Furutani, Shibahara, Akiyama &amp; Aida</em>,
+        "Interpreting Graph-based Sybil Detection Methods as Low-Pass Filtering"
+        <a href="https://arxiv.org/abs/2206.10835">arXiv:2206.10835</a> (2022).
+      </div>
+      <div>Companion to the class presentation. Built for study, not for production.</div>
+    </div>
+    <div style="text-align: right;">
+      Maju Sumanto · Kanazawa University · 2026
+    </div>
+  </div>
+</footer>
+
+<!-- ============================================================ -->
+<!-- ============      INTERACTIVE  JAVASCRIPT       ============ -->
+<!-- ============================================================ -->
+<script>
+"use strict";
+
+/* ================ Shared graph data (used by most demos) ================ */
+// 10 nodes: 5 benign (b0..b4) left, 5 Sybil (s0..s4) right, sparse cut.
+const G = {
+  nodes: [
+    { id: 'b0', x: 90,  y: 60,  side: 'benign' },
+    { id: 'b1', x: 50,  y: 140, side: 'benign' },
+    { id: 'b2', x: 140, y: 130, side: 'benign' },
+    { id: 'b3', x: 80,  y: 220, side: 'benign' },
+    { id: 'b4', x: 170, y: 235, side: 'benign' },
+    { id: 's0', x: 310, y: 60,  side: 'sybil' },
+    { id: 's1', x: 360, y: 140, side: 'sybil' },
+    { id: 's2', x: 260, y: 150, side: 'sybil' },
+    { id: 's3', x: 340, y: 235, side: 'sybil' },
+    { id: 's4', x: 240, y: 240, side: 'sybil' }
+  ],
+  edges: [
+    // benign internal
+    ['b0','b1'],['b0','b2'],['b1','b2'],['b1','b3'],['b2','b3'],['b2','b4'],['b3','b4'],
+    // Sybil internal
+    ['s0','s1'],['s0','s2'],['s1','s2'],['s1','s3'],['s2','s3'],['s2','s4'],['s3','s4'],
+    // sparse cut
+    ['b2','s2']
+  ]
+};
+
+// build adjacency lookup
+function buildIndex(g) {
+  const idx = {};
+  g.nodes.forEach(n => idx[n.id] = { ...n, neighbors: [] });
+  g.edges.forEach(([a,b]) => {
+    idx[a].neighbors.push(b);
+    idx[b].neighbors.push(a);
+  });
+  return idx;
+}
+const idx = buildIndex(G);
+
+function nodeById(id) { return idx[id]; }
+function degree(id) { return idx[id].neighbors.length; }
+
+/* ================ SVG helpers ================ */
+function el(name, attrs) {
+  const e = document.createElementNS('http://www.w3.org/2000/svg', name);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+function drawEdges(svg, graph = G) {
+  graph.edges.forEach(([a,b]) => {
+    const na = nodeById(a), nb = nodeById(b);
+    svg.appendChild(el('line', {
+      x1: na.x, y1: na.y, x2: nb.x, y2: nb.y, class: 'edge'
+    }));
+  });
+}
+function drawNode(svg, n, opts = {}) {
+  const {
+    r = 15, cls = null, label = '', seed = false, id = n.id + '-node'
+  } = opts;
+  const g = el('g', { id: id, 'data-id': n.id });
+  const circle = el('circle', { cx: n.x, cy: n.y, r });
+  circle.setAttribute('class',
+    cls || (n.side === 'benign' ? 'node-benign' : 'node-sybil')
+  );
+  g.appendChild(circle);
+  if (label) {
+    const t = el('text', {
+      x: n.x, y: n.y,
+      class: seed ? 'seed-label' : 'node-label'
+    });
+    t.textContent = label;
+    g.appendChild(t);
+  }
+  svg.appendChild(g);
+  return g;
+}
+function clearSvg(svg) { while (svg.firstChild) svg.removeChild(svg.firstChild); }
+
+/* ================================================================
+ *  SECTION 1 — Intro graph + adjacency matrix (clickable nodes)
+ * ================================================================ */
+(function initGraphIntro() {
+  const svg = document.getElementById('graphIntro');
+  const matDiv = document.getElementById('matrixIntro');
+  if (!svg) return;
+
+  // simpler graph for intro (5 nodes)
+  const H = {
+    nodes: [
+      { id: 'A', x: 60,  y: 60 },
+      { id: 'B', x: 180, y: 40 },
+      { id: 'C', x: 300, y: 80 },
+      { id: 'D', x: 340, y: 200 },
+      { id: 'E', x: 100, y: 200 },
+      { id: 'F', x: 220, y: 170 }
+    ],
+    edges: [
+      ['A','B'],['A','E'],['B','C'],['B','F'],
+      ['C','D'],['D','F'],['E','F']
+    ]
+  };
+  const hIdx = {};
+  H.nodes.forEach(n => hIdx[n.id] = { ...n, neighbors: [] });
+  H.edges.forEach(([a,b]) => {
+    hIdx[a].neighbors.push(b);
+    hIdx[b].neighbors.push(a);
+  });
+
+  clearSvg(svg);
+  // edges
+  H.edges.forEach(([a,b]) => {
+    const na = hIdx[a], nb = hIdx[b];
+    const line = el('line', {
+      x1: na.x, y1: na.y, x2: nb.x, y2: nb.y, class: 'edge',
+      'data-a': a, 'data-b': b
+    });
+    svg.appendChild(line);
+  });
+  // nodes
+  H.nodes.forEach(n => {
+    const g = el('g', { 'data-id': n.id });
+    const c = el('circle', {
+      cx: n.x, cy: n.y, r: 18, class: 'node-benign'
+    });
+    g.appendChild(c);
+    const t = el('text', {
+      x: n.x, y: n.y, class: 'seed-label'
+    });
+    t.textContent = n.id;
+    g.appendChild(t);
+    svg.appendChild(g);
+  });
+
+  // Build matrix
+  const ids = H.nodes.map(n => n.id);
+  const N = ids.length;
+  matDiv.style.gridTemplateColumns = `repeat(${N+1}, auto)`;
+  matDiv.classList.add('matrix');
+  matDiv.innerHTML = '';
+  // header row
+  matDiv.appendChild(Object.assign(document.createElement('div'), { className: 'head' }));
+  ids.forEach(id => {
+    const h = document.createElement('div');
+    h.className = 'head';
+    h.textContent = id;
+    matDiv.appendChild(h);
+  });
+  // body
+  ids.forEach(r => {
+    const hRow = document.createElement('div');
+    hRow.className = 'head';
+    hRow.textContent = r;
+    matDiv.appendChild(hRow);
+    ids.forEach(c => {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      const isEdge = hIdx[r].neighbors.includes(c);
+      if (isEdge) { cell.classList.add('one'); cell.textContent = '1'; }
+      else cell.textContent = '0';
+      cell.dataset.r = r; cell.dataset.c = c;
+      matDiv.appendChild(cell);
+    });
+  });
+
+  // Click handler on node groups
+  let selected = null;
+  svg.querySelectorAll('g[data-id]').forEach(g => {
+    g.style.cursor = 'pointer';
+    g.addEventListener('click', () => {
+      selected = g.getAttribute('data-id') === selected ? null : g.getAttribute('data-id');
+      // reset all nodes
+      svg.querySelectorAll('circle').forEach(c => c.setAttribute('class', 'node-benign'));
+      // reset all cells
+      matDiv.querySelectorAll('.cell').forEach(c => {
+        c.classList.remove('highlight');
+      });
+      if (selected) {
+        g.querySelector('circle').setAttribute('class', 'node-benign-seed');
+        // highlight row in matrix
+        matDiv.querySelectorAll(`.cell[data-r="${selected}"]`).forEach(c =>
+          c.classList.add('highlight')
+        );
+        // highlight neighbours
+        hIdx[selected].neighbors.forEach(nb => {
+          svg.querySelector(`g[data-id="${nb}"] circle`).style.strokeWidth = 3.5;
+        });
+      } else {
+        svg.querySelectorAll('circle').forEach(c => c.style.strokeWidth = '');
+      }
+    });
+  });
+})();
+
+/* ================================================================
+ *  SECTION 2 — Random walk demo
+ * ================================================================ */
+(function initRandomWalk() {
+  const svg = document.getElementById('rwSvg');
+  if (!svg) return;
+
+  let current = 'b0';
+  let step = 0;
+  let visits = {};
+  G.nodes.forEach(n => visits[n.id] = 0);
+  visits[current] = 1;
+  let running = false, tick = null, walker;
+
+  function draw() {
+    clearSvg(svg);
+    drawEdges(svg);
+    G.nodes.forEach(n => {
+      const g = el('g', { 'data-id': n.id });
+      const total = Math.max(1, Math.max(...Object.values(visits)));
+      const heat = visits[n.id] / total;
+      const baseColor = n.side === 'benign' ? '#d5e6db' : '#f0d5d4';
+      const strongColor = n.side === 'benign' ? '#4a8a5e' : '#b0413e';
+      // interpolate
+      const c = el('circle', {
+        cx: n.x, cy: n.y, r: 15,
+        fill: heatColor(baseColor, strongColor, heat),
+        stroke: strongColor,
+        'stroke-width': 2
+      });
+      g.appendChild(c);
+      const t = el('text', {
+        x: n.x, y: n.y + 26, class: 'node-label'
+      });
+      t.textContent = n.id;
+      g.appendChild(t);
+      svg.appendChild(g);
+    });
+    // walker
+    const cur = nodeById(current);
+    walker = el('circle', {
+      cx: cur.x, cy: cur.y, r: 8, class: 'walker'
+    });
+    svg.appendChild(walker);
+  }
+  function heatColor(base, strong, t) {
+    // simple RGB lerp
+    const bh = hexToRgb(base), sh = hexToRgb(strong);
+    const r = Math.round(bh[0] + (sh[0] - bh[0]) * t);
+    const g = Math.round(bh[1] + (sh[1] - bh[1]) * t);
+    const b = Math.round(bh[2] + (sh[2] - bh[2]) * t);
+    return `rgb(${r},${g},${b})`;
+  }
+  function hexToRgb(hex) {
+    const m = hex.replace('#','');
+    return [parseInt(m.slice(0,2),16), parseInt(m.slice(2,4),16), parseInt(m.slice(4,6),16)];
+  }
+
+  function stepOnce() {
+    const nbrs = nodeById(current).neighbors;
+    const d = nbrs.length;
+    const rIdx = Math.floor(Math.random() * d);
+    const next = nbrs[rIdx];
+    const prev = current;
+    current = next;
+    visits[current]++;
+    step++;
+
+    // Build calc display
+    const p = (1 / d).toFixed(3);
+    const nbrLines = nbrs.map((nb, i) => {
+      const marker = i === rIdx ? ' <span class="hi">← chosen</span>' : '';
+      return `  P(<span class="v">${prev}</span> → <span class="v">${nb}</span>) = 1/${d} = <span class="n">${p}</span>${marker}`;
+    }).join('\n');
+    const calcHTML =
+      `<span class="k">Step ${step-1} → ${step}</span>\n` +
+      `<span class="rule">walker was at ${prev}; picks next uniformly</span>` +
+      `At <span class="v">${prev}</span> — degree <span class="n">d = ${d}</span>\n` +
+      `Neighbours: {${nbrs.join(', ')}}\n\n` +
+      `Transition probabilities (each 1/d):\n` +
+      nbrLines + `\n\n` +
+      `<span class="op">→</span> Moved to <span class="v">${next}</span>. ` +
+      `visits[<span class="v">${next}</span>]: ${visits[next]-1} → <span class="n">${visits[next]}</span>`;
+    document.getElementById('rwCalc').innerHTML = calcHTML;
+
+    draw();
+    updateStats();
+  }
+  function updateStats() {
+    document.getElementById('rwStep-val').textContent = step;
+    document.getElementById('rwCurrent').textContent = current;
+    let top = Object.entries(visits).sort((a,b) => b[1]-a[1])[0];
+    document.getElementById('rwTop').textContent = `${top[0]} (${top[1]})`;
+  }
+  function reset() {
+    if (tick) { clearInterval(tick); tick = null; }
+    running = false;
+    current = 'b0';
+    step = 0;
+    G.nodes.forEach(n => visits[n.id] = 0);
+    visits[current] = 1;
+    document.getElementById('rwStart').textContent = '▶ Start';
+    draw(); updateStats();
+  }
+
+  document.getElementById('rwStart').addEventListener('click', () => {
+    if (running) {
+      clearInterval(tick); tick = null; running = false;
+      document.getElementById('rwStart').textContent = '▶ Start';
+    } else {
+      running = true;
+      document.getElementById('rwStart').textContent = '⏸ Pause';
+      tick = setInterval(stepOnce, 500);
+    }
+  });
+  document.getElementById('rwStep').addEventListener('click', stepOnce);
+  document.getElementById('rwReset').addEventListener('click', reset);
+
+  reset();
+})();
+
+/* ================================================================
+ *  SECTION 3 — Sybil-problem static illustration
+ * ================================================================ */
+(function initSybilProblem() {
+  const svg = document.getElementById('sybilProblem');
+  if (!svg) return;
+
+  // scale to 560×240 canvas — big spread
+  const nodes = [
+    // benign region
+    { id: 'B1', x: 100, y: 60,  side: 'b' },
+    { id: 'B2', x: 60,  y: 130, side: 'b' },
+    { id: 'B3', x: 150, y: 110, side: 'b' },
+    { id: 'B4', x: 90,  y: 200, side: 'b' },
+    { id: 'B5', x: 180, y: 190, side: 'b', seed: true },
+    { id: 'B6', x: 220, y: 90,  side: 'b' },
+    // Sybil region
+    { id: 'S1', x: 380, y: 60,  side: 's', seed: true },
+    { id: 'S2', x: 460, y: 110, side: 's' },
+    { id: 'S3', x: 340, y: 130, side: 's' },
+    { id: 'S4', x: 500, y: 180, side: 's' },
+    { id: 'S5', x: 400, y: 190, side: 's' },
+    { id: 'S6', x: 430, y: 55, side: 's' }
+  ];
+  const edges = [
+    // benign
+    ['B1','B2'],['B1','B3'],['B2','B3'],['B2','B4'],['B3','B4'],
+    ['B3','B5'],['B4','B5'],['B3','B6'],['B1','B6'],['B5','B6'],
+    // Sybil
+    ['S1','S2'],['S1','S3'],['S2','S3'],['S1','S6'],['S2','S6'],
+    ['S3','S5'],['S4','S5'],['S2','S4'],['S3','S4'],['S5','S6'],
+    // sparse cut (1 edge)
+    ['B5','S3']
+  ];
+  const nx = {}; nodes.forEach(n => nx[n.id] = n);
+
+  clearSvg(svg);
+  // background regions (subtle)
+  svg.appendChild(el('ellipse', {
+    cx: 130, cy: 130, rx: 130, ry: 100,
+    fill: '#e8f0ea', opacity: 0.5
+  }));
+  svg.appendChild(el('ellipse', {
+    cx: 420, cy: 130, rx: 130, ry: 100,
+    fill: '#f6e6e5', opacity: 0.5
+  }));
+  // labels for regions
+  const lb = el('text', { x: 60, y: 30, fill: '#4a8a5e', 'font-size': 13, 'font-weight': 600, 'font-family': 'Inter' });
+  lb.textContent = 'BENIGN REGION';
+  svg.appendChild(lb);
+  const ls = el('text', { x: 360, y: 30, fill: '#b0413e', 'font-size': 13, 'font-weight': 600, 'font-family': 'Inter' });
+  ls.textContent = 'SYBIL REGION';
+  svg.appendChild(ls);
+
+  // edges
+  edges.forEach(([a,b]) => {
+    const na = nx[a], nb = nx[b];
+    const isCut = (a[0] === 'B' && b[0] === 'S') || (a[0] === 'S' && b[0] === 'B');
+    const line = el('line', {
+      x1: na.x, y1: na.y, x2: nb.x, y2: nb.y,
+      stroke: isCut ? '#7a5a1c' : '#bfb6a0',
+      'stroke-width': isCut ? 2 : 1.5,
+      'stroke-dasharray': isCut ? '5 3' : ''
+    });
+    svg.appendChild(line);
+  });
+  // annotation for cut edge
+  const cutTxt = el('text', {
+    x: 270, y: 175, fill: '#7a5a1c',
+    'font-size': 11, 'font-family': 'JetBrains Mono',
+    'text-anchor': 'middle', 'font-style': 'italic'
+  });
+  cutTxt.textContent = 'sparse cut (attacker cannot control)';
+  svg.appendChild(cutTxt);
+
+  // nodes
+  nodes.forEach(n => {
+    const cls = n.seed
+      ? (n.side === 'b' ? 'node-benign-seed' : 'node-sybil-seed')
+      : (n.side === 'b' ? 'node-benign' : 'node-sybil');
+    const g = el('g');
+    const c = el('circle', { cx: n.x, cy: n.y, r: 14, class: cls });
+    g.appendChild(c);
+    if (n.seed) {
+      const t = el('text', { x: n.x, y: n.y, class: 'seed-label' });
+      t.textContent = n.side === 'b' ? 'B' : 'S';
+      g.appendChild(t);
+    }
+    svg.appendChild(g);
+  });
+})();
+
+/* ================================================================
+ *  SECTION 4a — CIA demo (random walk with restart from Sybil seeds)
+ * ================================================================ */
+(function initCIA() {
+  const svg = document.getElementById('ciaSvg');
+  if (!svg) return;
+
+  const seeds = ['s1', 's3'];
+  const alpha = 0.85;
+  let current, step, visits, running, tick;
+  let lastAction = '—';
+  let lastEdge = null;
+
+  function reset() {
+    if (tick) { clearInterval(tick); tick = null; }
+    running = false;
+    current = seeds[0];
+    step = 0;
+    visits = {};
+    G.nodes.forEach(n => visits[n.id] = 0);
+    seeds.forEach(s => visits[s] = 1);
+    lastAction = '—';
+    lastEdge = null;
+    draw(); updateStats();
+    document.getElementById('ciaStart').textContent = '▶ Start';
+  }
+  function draw() {
+    clearSvg(svg);
+    drawEdges(svg);
+    // last-edge overlay
+    if (lastEdge) {
+      const [a, b, kind] = lastEdge;
+      const na = nodeById(a), nb = nodeById(b);
+      if (kind === 'wander') {
+        svg.appendChild(el('line', {
+          x1: na.x, y1: na.y, x2: nb.x, y2: nb.y,
+          stroke: '#b7862a', 'stroke-width': 3.5, opacity: 0.85
+        }));
+      } else {
+        // restart -- curved dashed
+        const midx = (na.x + nb.x) / 2, midy = (na.y + nb.y) / 2 - 40;
+        svg.appendChild(el('path', {
+          d: `M${na.x} ${na.y} Q ${midx} ${midy} ${nb.x} ${nb.y}`,
+          class: 'restart-arrow'
+        }));
+      }
+    }
+    G.nodes.forEach(n => {
+      const g = el('g');
+      const isSeed = seeds.includes(n.id);
+      let cls;
+      // score-based fill
+      const maxV = Math.max(1, Math.max(...Object.values(visits)));
+      const heat = visits[n.id] / maxV;
+      if (isSeed) {
+        cls = 'node-sybil-seed';
+      } else if (n.side === 'sybil') {
+        cls = 'node-sybil';
+      } else {
+        cls = 'node-benign';
+      }
+      const baseFill = n.side === 'sybil' ? '#f0d5d4' : '#d5e6db';
+      const strongFill = '#b0413e';
+      const c = el('circle', {
+        cx: n.x, cy: n.y, r: isSeed ? 16 : 14, class: cls,
+        fill: isSeed ? '#b0413e' : lerp(baseFill, strongFill, heat * 0.8)
+      });
+      g.appendChild(c);
+      if (isSeed) {
+        const t = el('text', { x: n.x, y: n.y, class: 'seed-label' });
+        t.textContent = 'S';
+        g.appendChild(t);
+      }
+      svg.appendChild(g);
+    });
+    // walker token
+    const cur = nodeById(current);
+    svg.appendChild(el('circle', {
+      cx: cur.x, cy: cur.y, r: 6, class: 'walker'
+    }));
+  }
+  function lerp(hexA, hexB, t) {
+    const a = hexA.replace('#','').match(/.{2}/g).map(x => parseInt(x,16));
+    const b = hexB.replace('#','').match(/.{2}/g).map(x => parseInt(x,16));
+    return `rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`;
+  }
+  function stepOnce() {
+    const r = Math.random();
+    const prev = current;
+    let calcHTML = `<span class="k">Step ${step} → ${step+1}</span>\n` +
+      `<span class="rule">flip a coin, α = ${alpha}</span>` +
+      `Draw <span class="v">r</span> = <span class="n">${r.toFixed(3)}</span>\n`;
+
+    if (r < alpha) {
+      // wander
+      const nbrs = nodeById(current).neighbors;
+      const d = nbrs.length;
+      const rIdx = Math.floor(Math.random() * d);
+      const next = nbrs[rIdx];
+      lastEdge = [current, next, 'wander'];
+      current = next;
+      lastAction = 'wander';
+      calcHTML += `<span class="n">${r.toFixed(3)}</span> < <span class="n">${alpha}</span> ` +
+        `<span class="op">→</span> <span class="wander">WANDER</span>\n\n` +
+        `At <span class="v">${prev}</span> (deg ${d}), nbrs = {${nbrs.join(', ')}}\n` +
+        `Each nbr with prob 1/${d} = <span class="n">${(1/d).toFixed(3)}</span>\n` +
+        `<span class="op">→</span> Chose <span class="v">${next}</span>`;
+    } else {
+      // restart
+      const sIdx = Math.floor(Math.random() * seeds.length);
+      const seed = seeds[sIdx];
+      lastEdge = [current, seed, 'restart'];
+      current = seed;
+      lastAction = 'RESTART';
+      calcHTML += `<span class="n">${r.toFixed(3)}</span> ≥ <span class="n">${alpha}</span> ` +
+        `<span class="op">→</span> <span class="restart">RESTART</span>\n\n` +
+        `Teleport uniformly to a Sybil seed:\n` +
+        `  seeds = {${seeds.join(', ')}}, each with prob 1/${seeds.length}\n` +
+        `<span class="op">→</span> Restart at <span class="v">${seed}</span>`;
+    }
+    visits[current]++;
+    step++;
+
+    calcHTML += `\n\nvisits[<span class="v">${current}</span>]: ` +
+      `${visits[current]-1} → <span class="n">${visits[current]}</span>`;
+    document.getElementById('ciaCalc').innerHTML = calcHTML;
+
+    draw(); updateStats();
+  }
+  function updateStats() {
+    document.getElementById('ciaStep').textContent = step;
+    document.getElementById('ciaAction').textContent = lastAction;
+  }
+  document.getElementById('ciaStart').addEventListener('click', () => {
+    if (running) {
+      clearInterval(tick); tick = null; running = false;
+      document.getElementById('ciaStart').textContent = '▶ Start';
+    } else {
+      running = true;
+      document.getElementById('ciaStart').textContent = '⏸ Pause';
+      tick = setInterval(stepOnce, 550);
+    }
+  });
+  document.getElementById('ciaReset').addEventListener('click', reset);
+
+  reset();
+})();
+
+/* ================================================================
+ *  SECTION 4b — SybilRank (early-terminated walk from benign)
+ *  Simulates by iterating p^(t) = A D^-1 p^(t-1) analytically.
+ * ================================================================ */
+(function initSybilRank() {
+  const svg = document.getElementById('srSvg');
+  if (!svg) return;
+
+  const seeds = ['b0', 'b3'];
+  const N = G.nodes.length;
+  const nodeIds = G.nodes.map(n => n.id);
+  const idOf = {}; nodeIds.forEach((id, i) => idOf[id] = i);
+
+  // A D^-1 : column-normalised adjacency
+  const T = Array.from({length: N}, () => new Array(N).fill(0));
+  nodeIds.forEach((jid, j) => {
+    const dj = nodeById(jid).neighbors.length;
+    nodeById(jid).neighbors.forEach(kid => {
+      const i = idOf[kid];
+      T[i][j] = 1 / dj;
+    });
+  });
+
+  const gamma = 3; // terminate at 3 steps for visual clarity
+  let t, p;
+  document.getElementById('srGamma').textContent = gamma;
+
+  const focusNode = 'b2';  // the bridge node; interesting to watch its trust evolve
+
+  function reset() {
+    t = 0;
+    p = new Array(N).fill(0);
+    seeds.forEach(s => p[idOf[s]] = 1 / seeds.length);
+    draw(); updateStats();
+    document.getElementById('srCalc').innerHTML =
+      `<span class="k">Initial state (t = 0)</span>\n` +
+      `<span class="rule">seeds get prior 1/|Vb| = 1/${seeds.length} = ${(1/seeds.length).toFixed(2)}, others 0</span>` +
+      `p[<span class="v">${seeds[0]}</span>] = <span class="n">0.500</span>   ` +
+      `p[<span class="v">${seeds[1]}</span>] = <span class="n">0.500</span>\n` +
+      `all others = <span class="n">0.000</span>`;
+  }
+  function stepOnce() {
+    if (t >= gamma) return; // stop
+    // capture pre-update values for display
+    const pOld = p.slice();
+    const pNew = new Array(N).fill(0);
+    for (let i = 0; i < N; i++) {
+      for (let j = 0; j < N; j++) {
+        pNew[i] += T[i][j] * p[j];
+      }
+    }
+    p = pNew;
+    t++;
+
+    // Build calc for focus node
+    const fi = idOf[focusNode];
+    const nbrs = nodeById(focusNode).neighbors;
+    const terms = nbrs.map(nb => {
+      const j = idOf[nb];
+      const dj = nodeById(nb).neighbors.length;
+      return {
+        nb, dj,
+        contribution: pOld[j] / dj,
+        oldP: pOld[j]
+      };
+    });
+    const termLines = terms.map(term =>
+      `  <span class="n">${term.oldP.toFixed(3)}</span>/<span class="n">${term.dj}</span>  ` +
+      `<span class="op">= ${term.contribution.toFixed(3)}</span>  ` +
+      `<span class="op">// from ${term.nb} (deg ${term.dj})</span>`
+    ).join('\n');
+    const sumStr = terms.map(t => t.contribution.toFixed(3)).join(' + ');
+    const calcHTML =
+      `<span class="k">Iteration ${t-1} → ${t}</span>` +
+      (t >= gamma ? ` <span class="hi">stop (Γ reached)</span>` : '') + `\n` +
+      `<span class="rule">rule: p'ᵢ = Σⱼ (Aᵢⱼ / dⱼ) · pⱼ</span>` +
+      `Focus on node <span class="v hi">${focusNode}</span> ` +
+      `(bridges the cut). Its neighbours:\n` +
+      `  {${nbrs.join(', ')}}\n\n` +
+      `p'[<span class="v">${focusNode}</span>] = Σ (p[j] / d(j)) over nbrs j\n` +
+      termLines + `\n` +
+      `<span class="op">─────────────────</span>\n` +
+      `  = ${sumStr}\n` +
+      `  = <span class="hi">${pNew[fi].toFixed(3)}</span>\n\n` +
+      `<span class="op">→</span> p[<span class="v">${focusNode}</span>]: ` +
+      `<span class="n">${pOld[fi].toFixed(3)}</span> → ` +
+      `<span class="n">${pNew[fi].toFixed(3)}</span>`;
+    document.getElementById('srCalc').innerHTML = calcHTML;
+
+    draw(); updateStats();
+  }
+  function draw() {
+    clearSvg(svg);
+    drawEdges(svg);
+    const maxP = Math.max(...p, 0.01);
+    G.nodes.forEach((n, i) => {
+      const isSeed = seeds.includes(n.id);
+      const heat = p[i] / maxP;
+      const strong = '#4a8a5e';
+      const baseFill = n.side === 'benign' ? '#e8f0ea' : '#f4e8e7';
+      const g = el('g');
+      const c = el('circle', {
+        cx: n.x, cy: n.y, r: isSeed ? 16 : 14,
+        fill: isSeed ? strong : lerp(baseFill, strong, heat),
+        stroke: n.side === 'benign' ? strong : '#b0413e',
+        'stroke-width': isSeed ? 2.5 : 2
+      });
+      g.appendChild(c);
+      if (isSeed) {
+        const t = el('text', { x: n.x, y: n.y, class: 'seed-label' });
+        t.textContent = 'B';
+        g.appendChild(t);
+      }
+      svg.appendChild(g);
+    });
+  }
+  function lerp(hexA, hexB, t) {
+    const a = hexA.replace('#','').match(/.{2}/g).map(x => parseInt(x,16));
+    const b = hexB.replace('#','').match(/.{2}/g).map(x => parseInt(x,16));
+    return `rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`;
+  }
+  function updateStats() {
+    document.getElementById('srStepVal').textContent = t + (t >= gamma ? ' (stop)' : '');
+    document.getElementById('srMax').textContent = Math.max(...p).toFixed(3);
+  }
+  document.getElementById('srStep').addEventListener('click', stepOnce);
+  document.getElementById('srAuto').addEventListener('click', () => {
+    if (t >= gamma) reset();
+    const auto = setInterval(() => {
+      if (t >= gamma) { clearInterval(auto); return; }
+      stepOnce();
+    }, 700);
+  });
+  document.getElementById('srReset').addEventListener('click', reset);
+
+  reset();
+})();
+
+/* ================================================================
+ *  SECTION 4c — SybilWalk (absorbing walk on augmented graph)
+ *  Simulate walks starting from the unknown node b2 (or any user).
+ * ================================================================ */
+(function initSybilWalk() {
+  const svg = document.getElementById('swSvg');
+  if (!svg) return;
+
+  // Custom augmented graph: 10 users + 2 label nodes
+  const A = {
+    users: G.nodes.map(n => ({
+      ...n, x: n.x + 40, y: n.y  // shift right to leave room for L_b
+    })),
+    lb: { id: 'lb', x: 20, y: 150 },
+    ls: { id: 'ls', x: 460, y: 150 },
+    // seeds
+    benignSeeds: ['b0', 'b3'],
+    sybilSeeds:  ['s1', 's3'],
+    // start walker from b4 (an unknown user near the cut)
+    startNode: 'b4'
+  };
+
+  let counts = { lb: 0, ls: 0, total: 0 };
+  let running = false, tick = null;
+  let walkerPos = null;
+  let walkPath = [];
+
+  function reset() {
+    if (tick) { clearInterval(tick); tick = null; running = false; }
+    counts = { lb: 0, ls: 0, total: 0 };
+    walkerPos = A.startNode;
+    walkPath = [];
+    draw(); updateStats();
+    document.getElementById('swCalc').innerHTML =
+      `<span class="k">Ready</span>\n` +
+      `<span class="rule">start node: ${A.startNode} (unknown, marked "?")</span>` +
+      `Press <b>Send walker</b> to begin. Each walk:\n` +
+      `  1. Start at <span class="v">${A.startNode}</span>\n` +
+      `  2. Random-walk one step at a time\n` +
+      `  3. Stop when it touches <span class="wander">ℓ_b</span> or <span class="restart">ℓ_s</span>\n` +
+      `  4. Update the tally, restart from step 1`;
+  }
+  function neighborsAug(id) {
+    if (id === 'lb') return A.benignSeeds;
+    if (id === 'ls') return A.sybilSeeds;
+    const base = nodeById(id).neighbors.slice();
+    if (A.benignSeeds.includes(id)) base.push('lb');
+    if (A.sybilSeeds.includes(id)) base.push('ls');
+    return base;
+  }
+  function positionOf(id) {
+    if (id === 'lb') return A.lb;
+    if (id === 'ls') return A.ls;
+    return A.users.find(n => n.id === id);
+  }
+  function stepWalker() {
+    const nbrs = neighborsAug(walkerPos);
+    const next = nbrs[Math.floor(Math.random() * nbrs.length)];
+    walkPath.push([walkerPos, next]);
+    walkerPos = next;
+    if (walkerPos === 'lb' || walkerPos === 'ls') {
+      counts[walkerPos]++;
+      counts.total++;
+      updateStats();
+      draw();
+      updateCalc(true);
+      // reset walker position after 1 sec
+      setTimeout(() => {
+        walkerPos = A.startNode;
+        walkPath = [];
+        draw();
+        if (running) doWalk();
+      }, 900);
+      return;
+    }
+    draw();
+    updateCalc(false);
+    if (running) doWalk();
+  }
+
+  function updateCalc(finished) {
+    // Build a path string from walkPath
+    const startId = A.startNode;
+    const pathIds = walkPath.length
+      ? [startId, ...walkPath.map(e => e[1])]
+      : [startId];
+    const pathStr = pathIds.map(id => {
+      const isLabel = id === 'lb' || id === 'ls';
+      const cls = isLabel ? (id === 'ls' ? 'restart' : 'wander') : 'v';
+      return `<span class="${cls}">${id}</span>`;
+    }).join(' → ');
+
+    // Current node's transition probabilities (only if not finished)
+    let transitionBlock = '';
+    if (!finished && walkerPos !== 'lb' && walkerPos !== 'ls') {
+      const nbrs = neighborsAug(walkerPos);
+      const d = nbrs.length;
+      transitionBlock =
+        `\nAt <span class="v">${walkerPos}</span>, deg (in Gb) = <span class="n">${d}</span>\n` +
+        `Next-step prob: 1/${d} = <span class="n">${(1/d).toFixed(3)}</span> ` +
+        `per neighbour {${nbrs.join(', ')}}`;
+    }
+
+    const badness = counts.total > 0
+      ? (counts.ls / counts.total).toFixed(3)
+      : '—';
+    const walksInfo =
+      `Walks completed: <span class="n">${counts.total}</span>\n` +
+      `  hit <span class="wander">ℓ_b</span> (benign): <span class="n">${counts.lb}</span>\n` +
+      `  hit <span class="restart">ℓ_s</span> (Sybil):  <span class="n">${counts.ls}</span>\n\n` +
+      `Badness ≈ hits(ℓ_s) / total\n` +
+      `        = <span class="n">${counts.ls}</span> / <span class="n">${counts.total || '?'}</span> ` +
+      `= <span class="hi">${badness}</span>`;
+
+    const finishedMsg = finished
+      ? `<span class="hi">Absorbed at ${walkerPos === 'ls' ? 'ℓ_s (Sybil)' : 'ℓ_b (benign)'}!</span>\n\n`
+      : '';
+
+    document.getElementById('swCalc').innerHTML =
+      `<span class="k">Walk from ${startId}</span>\n` +
+      `<span class="rule">badness = P(walk hits ℓ_s before ℓ_b), estimated by Monte Carlo</span>` +
+      `Current path:\n  ${pathStr}` +
+      transitionBlock + `\n\n` +
+      finishedMsg + walksInfo;
+  }
+  function doWalk() {
+    setTimeout(stepWalker, 300);
+  }
+  function draw() {
+    clearSvg(svg);
+    // edges among users
+    G.edges.forEach(([a,b]) => {
+      const na = positionOf(a), nb = positionOf(b);
+      svg.appendChild(el('line', {
+        x1: na.x, y1: na.y, x2: nb.x, y2: nb.y, class: 'edge'
+      }));
+    });
+    // edges to label nodes
+    A.benignSeeds.forEach(s => {
+      const p = positionOf(s);
+      svg.appendChild(el('line', {
+        x1: A.lb.x, y1: A.lb.y, x2: p.x, y2: p.y,
+        stroke: '#4a8a5e', 'stroke-width': 2
+      }));
+    });
+    A.sybilSeeds.forEach(s => {
+      const p = positionOf(s);
+      svg.appendChild(el('line', {
+        x1: A.ls.x, y1: A.ls.y, x2: p.x, y2: p.y,
+        stroke: '#b0413e', 'stroke-width': 2
+      }));
+    });
+
+    // walker path (recent)
+    walkPath.slice(-6).forEach(([a,b], i, arr) => {
+      const na = positionOf(a), nb = positionOf(b);
+      svg.appendChild(el('line', {
+        x1: na.x, y1: na.y, x2: nb.x, y2: nb.y,
+        class: 'walker-trail',
+        opacity: 0.3 + 0.7 * (i + 1) / arr.length
+      }));
+    });
+
+    // label nodes (rectangles)
+    [['lb', A.lb, '#4a8a5e', 'benign'], ['ls', A.ls, '#b0413e', 'sybil']].forEach(([id, pos, col, side]) => {
+      svg.appendChild(el('rect', {
+        x: pos.x - 22, y: pos.y - 18,
+        width: 44, height: 36, rx: 6,
+        fill: side === 'benign' ? '#a8cdb4' : '#e2a7a5',
+        stroke: col, 'stroke-width': 2
+      }));
+      const t = el('text', {
+        x: pos.x, y: pos.y - 2, class: 'seed-label',
+        fill: col, 'font-size': 13
+      });
+      t.textContent = id === 'lb' ? 'ℓ_b' : 'ℓ_s';
+      svg.appendChild(t);
+    });
+
+    // user nodes
+    A.users.forEach(n => {
+      const isBSeed = A.benignSeeds.includes(n.id);
+      const isSSeed = A.sybilSeeds.includes(n.id);
+      const isStart = n.id === A.startNode;
+      let cls;
+      if (isBSeed) cls = 'node-benign-seed';
+      else if (isSSeed) cls = 'node-sybil-seed';
+      else if (n.side === 'benign') cls = 'node-benign';
+      else cls = 'node-sybil';
+
+      const g = el('g');
+      const c = el('circle', {
+        cx: n.x, cy: n.y, r: isStart ? 15 : 12, class: cls
+      });
+      if (isStart) c.setAttribute('stroke-dasharray', '3 2');
+      g.appendChild(c);
+      if (isBSeed) {
+        const t = el('text', { x: n.x, y: n.y, class: 'seed-label', 'font-size': 9 });
+        t.textContent = 'B';
+        g.appendChild(t);
+      } else if (isSSeed) {
+        const t = el('text', { x: n.x, y: n.y, class: 'seed-label', 'font-size': 9 });
+        t.textContent = 'S';
+        g.appendChild(t);
+      } else if (isStart) {
+        const t = el('text', { x: n.x, y: n.y, class: 'node-label', 'font-size': 9, 'font-weight': 600 });
+        t.textContent = '?';
+        g.appendChild(t);
+      }
+      svg.appendChild(g);
+    });
+
+    // walker
+    if (walkerPos) {
+      const wp = positionOf(walkerPos);
+      svg.appendChild(el('circle', {
+        cx: wp.x, cy: wp.y, r: 6, class: 'walker'
+      }));
+    }
+  }
+  function updateStats() {
+    document.getElementById('swWalks').textContent = counts.total;
+    document.getElementById('swSybil').textContent = counts.ls;
+    document.getElementById('swBenign').textContent = counts.lb;
+    const b = counts.total > 0 ? (counts.ls / counts.total).toFixed(2) : '—';
+    document.getElementById('swBadness').textContent = b;
+  }
+  document.getElementById('swStart').addEventListener('click', () => {
+    if (running) {
+      running = false;
+      document.getElementById('swStart').textContent = '▶ Send walker';
+    } else {
+      running = true;
+      document.getElementById('swStart').textContent = '⏸ Stop';
+      doWalk();
+    }
+  });
+  document.getElementById('swReset').addEventListener('click', reset);
+
+  reset();
+})();
+
+/* ================================================================
+ *  SECTION 4d — SybilBelief (message passing)
+ *  Animates arrows on directed edges around a small subgraph.
+ * ================================================================ */
+(function initSybilBelief() {
+  const svg = document.getElementById('bpSvg');
+  if (!svg) return;
+
+  let iter = 0, msgs = 0, running = false, tick = null;
+  let beliefs = {};
+  const seeds = { 'b0': -1, 'b3': -1, 's1': +1, 's3': +1 }; // priors
+
+  function reset() {
+    if (tick) { clearInterval(tick); tick = null; }
+    running = false;
+    iter = 0; msgs = 0;
+    beliefs = {};
+    G.nodes.forEach(n => beliefs[n.id] = 0);
+    for (const s in seeds) beliefs[s] = seeds[s];
+    draw(); updateStats();
+    document.getElementById('bpStart').textContent = '▶ Send messages';
+    const bpFocus = 'b2';
+    document.getElementById('bpCalc').innerHTML =
+      `<span class="k">Initial state (t = 0)</span>\n` +
+      `<span class="rule">seeds hold their prior belief; everyone else starts undecided</span>` +
+      Object.keys(seeds).map(s =>
+        `belief[<span class="v">${s}</span>] = <span class="n">${seeds[s] > 0 ? '+' : ''}${seeds[s]}</span>  ` +
+        `<span class="op">// ${seeds[s] > 0 ? 'known Sybil' : 'known benign'}</span>`
+      ).join('\n') +
+      `\nall others = <span class="n">0</span>\n\n` +
+      `We will focus on node <span class="v hi">${bpFocus}</span> (bridge).\n` +
+      `Press <b>Send messages</b> to iterate.`;
+  }
+  const bpFocus = 'b2';  // node bridging benign and Sybil
+
+  function iterate() {
+    // simple sign-propagation approximation
+    const newB = {};
+    const oldB = { ...beliefs };
+    G.nodes.forEach(n => {
+      if (n.id in seeds) { newB[n.id] = seeds[n.id]; return; }
+      const nbrs = nodeById(n.id).neighbors;
+      const avg = nbrs.reduce((s, id) => s + beliefs[id], 0) / nbrs.length;
+      newB[n.id] = 0.6 * avg;
+    });
+    beliefs = newB;
+    iter++;
+    msgs += G.edges.length * 2; // each edge contributes 2 messages
+    draw(); updateStats();
+
+    // Build calc display for focus node
+    const nbrs = nodeById(bpFocus).neighbors;
+    const nbrLines = nbrs.map(id => {
+      const val = oldB[id];
+      const sign = val >= 0 ? '+' : '';
+      const cls = val > 0.02 ? 'restart' : (val < -0.02 ? 'wander' : 'op');
+      return `  μ from <span class="v">${id}</span> ≈ <span class="${cls}">${sign}${val.toFixed(3)}</span>`;
+    }).join('\n');
+    const sum = nbrs.reduce((s, id) => s + oldB[id], 0);
+    const avg = sum / nbrs.length;
+    const newVal = newB[bpFocus];
+    const calcHTML =
+      `<span class="k">Iteration ${iter-1} → ${iter}</span>\n` +
+      `<span class="rule">approximation: belief ≈ 0.6 · avg(incoming messages)</span>` +
+      `Focus node <span class="v hi">${bpFocus}</span> ` +
+      `(bridges the two communities)\n` +
+      `Neighbours: {${nbrs.join(', ')}}\n\n` +
+      `Incoming beliefs from neighbours at t = ${iter-1}:\n` +
+      nbrLines + `\n\n` +
+      `avg = (${nbrs.map(id => oldB[id].toFixed(2)).join(' + ')}) / ${nbrs.length}\n` +
+      `    = <span class="n">${avg.toFixed(3)}</span>\n` +
+      `belief[<span class="v">${bpFocus}</span>] = 0.6 × avg = <span class="hi">${newVal.toFixed(3)}</span>\n\n` +
+      `<span class="op">→</span> ${newVal >= 0
+        ? `<span class="restart">leans Sybil</span>`
+        : `<span class="wander">leans benign</span>`}`;
+    document.getElementById('bpCalc').innerHTML = calcHTML;
+
+    // stop after 6 iterations
+    if (iter >= 6 && running) {
+      clearInterval(tick); tick = null; running = false;
+      document.getElementById('bpStart').textContent = '▶ Send messages';
+    }
+  }
+  function draw() {
+    clearSvg(svg);
+    // edges as base
+    drawEdges(svg);
+    // small message arrows on each edge (both directions)
+    G.edges.forEach(([a,b]) => {
+      const na = nodeById(a), nb = nodeById(b);
+      const dx = nb.x - na.x, dy = nb.y - na.y;
+      const len = Math.sqrt(dx*dx + dy*dy);
+      const ux = dx / len, uy = dy / len;
+      // offset perpendicular
+      const off = 4;
+      // a -> b arrow
+      const p1 = { x: na.x + ux*20 + uy*off, y: na.y + uy*20 - ux*off };
+      const p2 = { x: nb.x - ux*20 + uy*off, y: nb.y - uy*20 - ux*off };
+      svg.appendChild(el('line', {
+        x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+        stroke: '#2c5688', 'stroke-width': 1.2,
+        'stroke-opacity': 0.5 + iter * 0.08,
+        'marker-end': iter > 0 ? 'url(#msgArrow)' : ''
+      }));
+      // b -> a arrow
+      const p3 = { x: nb.x - ux*20 - uy*off, y: nb.y - uy*20 + ux*off };
+      const p4 = { x: na.x + ux*20 - uy*off, y: na.y + uy*20 + ux*off };
+      svg.appendChild(el('line', {
+        x1: p3.x, y1: p3.y, x2: p4.x, y2: p4.y,
+        stroke: '#2c5688', 'stroke-width': 1.2,
+        'stroke-opacity': 0.5 + iter * 0.08,
+        'marker-end': iter > 0 ? 'url(#msgArrow)' : ''
+      }));
+    });
+    // arrow marker
+    const defs = el('defs', {});
+    const marker = el('marker', {
+      id: 'msgArrow', viewBox: '0 0 10 10',
+      refX: 8, refY: 5, markerWidth: 5, markerHeight: 5,
+      orient: 'auto-start-reverse'
+    });
+    marker.appendChild(el('path', {
+      d: 'M 0 0 L 10 5 L 0 10 Z', fill: '#2c5688'
+    }));
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+
+    // nodes
+    G.nodes.forEach(n => {
+      const isSeed = n.id in seeds;
+      const b = beliefs[n.id];
+      // color by belief: negative = benign (green), positive = Sybil (red)
+      let fill;
+      if (b < -0.05) fill = lerp('#ffffff', '#4a8a5e', Math.min(1, Math.abs(b)));
+      else if (b > 0.05) fill = lerp('#ffffff', '#b0413e', Math.min(1, Math.abs(b)));
+      else fill = '#f7f3ea';
+      const stroke = isSeed
+        ? (b < 0 ? '#4a8a5e' : '#b0413e')
+        : '#7a7a7a';
+      const g = el('g');
+      const c = el('circle', {
+        cx: n.x, cy: n.y, r: 14,
+        fill, stroke, 'stroke-width': isSeed ? 2.5 : 2
+      });
+      g.appendChild(c);
+      if (isSeed) {
+        const t = el('text', { x: n.x, y: n.y, class: 'seed-label' });
+        t.textContent = b < 0 ? 'B' : 'S';
+        g.appendChild(t);
+      }
+      svg.appendChild(g);
+    });
+  }
+  function lerp(hexA, hexB, t) {
+    const a = hexA.replace('#','').match(/.{2}/g).map(x => parseInt(x,16));
+    const b = hexB.replace('#','').match(/.{2}/g).map(x => parseInt(x,16));
+    return `rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`;
+  }
+  function updateStats() {
+    document.getElementById('bpIter').textContent = iter;
+    document.getElementById('bpMsgs').textContent = msgs;
+  }
+  document.getElementById('bpStart').addEventListener('click', () => {
+    if (running) {
+      clearInterval(tick); tick = null; running = false;
+      document.getElementById('bpStart').textContent = '▶ Send messages';
+    } else {
+      running = true;
+      document.getElementById('bpStart').textContent = '⏸ Pause';
+      tick = setInterval(iterate, 700);
+    }
+  });
+  document.getElementById('bpReset').addEventListener('click', reset);
+
+  reset();
+})();
+
+/* ================================================================
+ *  SECTION 4e — SybilSCAR (simple residual propagation)
+ * ================================================================ */
+(function initSCAR() {
+  const svg = document.getElementById('scarSvg');
+  if (!svg) return;
+
+  const seeds = { 'b0': -0.4, 'b3': -0.4, 's1': +0.4, 's3': +0.4 };
+  const nodeIds = G.nodes.map(n => n.id);
+  const idOf = {}; nodeIds.forEach((id, i) => idOf[id] = i);
+  const N = nodeIds.length;
+  const dMax = Math.max(...G.nodes.map(n => degree(n.id)));
+  // A / (2 d_max)
+  const W = Array.from({length: N}, () => new Array(N).fill(0));
+  nodeIds.forEach(id => {
+    nodeById(id).neighbors.forEach(nb => {
+      W[idOf[id]][idOf[nb]] = 1 / (2 * dMax);
+    });
+  });
+
+  let iter, p, q;
+  const scarFocus = 'b2';
+  const scarFocusIdx = () => idOf[scarFocus];
+
+  function reset() {
+    iter = 0;
+    q = new Array(N).fill(0);
+    for (const s in seeds) q[idOf[s]] = seeds[s];
+    p = q.slice();
+    draw(); updateStats();
+    const w = (1 / (2 * dMax)).toFixed(4);
+    document.getElementById('scarCalc').innerHTML =
+      `<span class="k">Initial state (t = 0)</span>\n` +
+      `<span class="rule">SybilSCAR-C: constant weight w = 1/(2·d_max) = ${w}</span>` +
+      `Seeds get residual prior q̌:\n` +
+      Object.keys(seeds).map(s =>
+        `  q̌[<span class="v">${s}</span>] = <span class="n">${seeds[s] >= 0 ? '+' : ''}${seeds[s]}</span> ` +
+        `<span class="op">// ${seeds[s] > 0 ? 'labelled Sybil' : 'labelled benign'}</span>`
+      ).join('\n') +
+      `\nAll other q̌ᵢ = <span class="n">0</span>. p̌⁽⁰⁾ = q̌.`;
+  }
+
+  function stepOnce() {
+    const pOld = p.slice();
+    const pNew = new Array(N).fill(0);
+    for (let i = 0; i < N; i++) {
+      let s = 0;
+      for (let j = 0; j < N; j++) s += W[i][j] * p[j];
+      pNew[i] = 2 * s + q[i];
+    }
+    p = pNew;
+    iter++;
+    draw(); updateStats();
+
+    // Build focus-node calculation
+    const fi = scarFocusIdx();
+    const nbrs = nodeById(scarFocus).neighbors;
+    const w = 1 / (2 * dMax);
+    const contribs = nbrs.map(id => ({
+      id,
+      old: pOld[idOf[id]]
+    }));
+    const contribLines = contribs.map(c => {
+      const sign = c.old >= 0 ? '+' : '';
+      return `  <span class="n">${w.toFixed(4)}</span> · <span class="n">${sign}${c.old.toFixed(3)}</span>  ` +
+             `<span class="op">// p̌[${c.id}]</span>`;
+    }).join('\n');
+    const sumOfP = contribs.reduce((s, c) => s + c.old, 0);
+    const propTerm = 2 * w * sumOfP;
+    const qFocus = q[fi];
+    const calcHTML =
+      `<span class="k">Iteration ${iter-1} → ${iter}</span>\n` +
+      `<span class="rule">rule: p̌ᵢ ← 2 Σ w · p̌ⱼ + q̌ᵢ</span>` +
+      `Focus node <span class="v hi">${scarFocus}</span>, ` +
+      `neighbours {${nbrs.join(', ')}}\n\n` +
+      `Neighbour contributions (each weighted by w = <span class="n">${w.toFixed(4)}</span>):\n` +
+      contribLines + `\n` +
+      `<span class="op">─────────────────</span>\n` +
+      `Σ w · p̌ⱼ = <span class="n">${(w * sumOfP).toFixed(4)}</span>\n\n` +
+      `p̌'[<span class="v">${scarFocus}</span>] = 2·(<span class="n">${(w*sumOfP).toFixed(4)}</span>) + q̌[<span class="v">${scarFocus}</span>]\n` +
+      `             = <span class="n">${propTerm.toFixed(4)}</span> + <span class="n">${qFocus.toFixed(2)}</span>\n` +
+      `             = <span class="hi">${pNew[fi].toFixed(4)}</span>\n\n` +
+      `<span class="op">→</span> p̌[<span class="v">${scarFocus}</span>]: ` +
+      `<span class="n">${pOld[fi].toFixed(3)}</span> → ` +
+      `<span class="n">${pNew[fi].toFixed(3)}</span>`;
+    document.getElementById('scarCalc').innerHTML = calcHTML;
+  }
+  function draw() {
+    clearSvg(svg);
+    drawEdges(svg);
+    G.nodes.forEach((n, i) => {
+      const isSeed = n.id in seeds;
+      const v = p[i];
+      let fill;
+      if (v < -0.02) fill = lerp('#ffffff', '#4a8a5e', Math.min(1, Math.abs(v) * 2));
+      else if (v > 0.02) fill = lerp('#ffffff', '#b0413e', Math.min(1, Math.abs(v) * 2));
+      else fill = '#f7f3ea';
+      const stroke = isSeed ? (v < 0 ? '#4a8a5e' : '#b0413e') : '#7a7a7a';
+      const g = el('g');
+      const c = el('circle', {
+        cx: n.x, cy: n.y, r: 14,
+        fill, stroke, 'stroke-width': isSeed ? 2.5 : 2
+      });
+      g.appendChild(c);
+      if (isSeed) {
+        const t = el('text', { x: n.x, y: n.y, class: 'seed-label' });
+        t.textContent = v < 0 ? 'B' : 'S';
+        g.appendChild(t);
+      }
+      svg.appendChild(g);
+    });
+  }
+  function lerp(hexA, hexB, t) {
+    const a = hexA.replace('#','').match(/.{2}/g).map(x => parseInt(x,16));
+    const b = hexB.replace('#','').match(/.{2}/g).map(x => parseInt(x,16));
+    return `rgb(${Math.round(a[0]+(b[0]-a[0])*t)},${Math.round(a[1]+(b[1]-a[1])*t)},${Math.round(a[2]+(b[2]-a[2])*t)})`;
+  }
+  function updateStats() {
+    document.getElementById('scarIter').textContent = iter;
+    document.getElementById('scarMax').textContent =
+      Math.max(...p.map(Math.abs)).toFixed(3);
+  }
+  document.getElementById('scarStep').addEventListener('click', stepOnce);
+  document.getElementById('scarAuto').addEventListener('click', () => {
+    const auto = setInterval(() => {
+      if (iter >= 10) { clearInterval(auto); return; }
+      stepOnce();
+    }, 500);
+  });
+  document.getElementById('scarReset').addEventListener('click', reset);
+
+  reset();
+})();
+
+/* ================================================================
+ *  Method navigator (button tabs)
+ * ================================================================ */
+(function initMethodNav() {
+  const nav = document.getElementById('methodNav');
+  const buttons = nav.querySelectorAll('button');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.method-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.target).classList.add('active');
+      // re-typeset math on newly shown panel
+      if (window.MathJax && MathJax.typesetPromise) {
+        MathJax.typesetPromise([document.getElementById(btn.dataset.target)]);
+      }
+    });
+  });
+})();
+
+</script>
+</body>
+</html>
